@@ -632,7 +632,9 @@
                                        label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y ?? '–'} km`,
                                        afterBody: (items) => {
                                            const p = per[items[0].dataIndex];
-                                           return p && p.dsoc ? `Ladung: ΔSOC ${p.dsoc} %` : '';
+                                           return p && p.dsoc
+                                               ? `Ladung: ΔSOC ${p.dsoc} %` + (p.dsoc_src === 'kwh' ? ' (aus kWh geschätzt)' : '')
+                                               : '';
                                        } } }
                                },
                                scales: { y: { beginAtZero: true } } }

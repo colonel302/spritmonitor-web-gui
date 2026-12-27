@@ -234,21 +234,45 @@ MOCK_VEHICLE = {"id": 1777912, "name": "EN-BW 33E", "make": "Mercedes-Benz",
                            "fuelconfiguration": 5, "catalogmileage": "16.9"}}
 
 
-def compute_km_per_charge(sessions: list[dict]) -> dict:
+def _battery_capacity_kwh(vehicle: dict | None) -> float:
+    """Batteriekapazitaet fuer die SOC-Schaetzung: bei EVs ist die
+    Spritmonitor-Angabe 'tankvolume' (fuelconfiguration 5) die
+    Batteriekapazitaet in kWh; Fallback Env BATTERY_CAPACITY_KWH
+    (Default 85, wie beim HA-Add-on)."""
+    cfg = (vehicle or {}).get("config") or {}
+    if str(cfg.get("fuelconfiguration")) == "5":
+        try:
+            tv = float(cfg.get("tankvolume") or 0)
+            if tv > 0:
+                return tv
+        except ValueError:
+            pass
+    try:
+        v = float(os.environ.get("BATTERY_CAPACITY_KWH", "85") or 85)
+        if v > 0:
+            return v
+    except ValueError:
+        pass
+    return 85.0
+
+
+def compute_km_per_charge(sessions: list[dict], capacity: float = 85.0) -> dict:
     """Gefahrene km pro Ladung: Odometer-Delta aufeinanderfolgender
     Sessions (Basispunkt aus KM_BASE_VALUE/KM_BASE_DATE wenn gesetzt).
     Liefert Liste, Gesamt, Durchschnitt und Summen pro Jahr (neues
     Feature, Freigabe 24.12.2026)."""
     asc = sorted((s for s in sessions if s.get("start_time")),
                  key=lambda s: s["start_time"])
-    # (Datum, Odo, dsoc): dsoc = SOC-Delta der Session an diesem Punkt —
-    # die Ladung dort erlaubt die km bis zum naechsten Punkt. Der
-    # normierte Wert (km je 100 % SOC, "km_full") macht Ladevoergaenge
-    # mit unterschiedlichem Start-SOC vergleichbar (Auftrag 27.12.)
-    points: list[tuple[str, float, int | None]] = []
+    # (Datum, Odo, dsoc_real, kwh): die Ladung an diesem Punkt erlaubt die
+    # km bis zum naechsten Punkt. Normiert (km je 100 % SOC, "km_full")
+    # werden Ladevoergaenge mit unterschiedlichem Start-SOC vergleichbar
+    # (Auftrag 27.12.). Ist kein echtes SOC-Delta vorhanden (importierte
+    # Sessions haben oft nur end_soc), wird dsoc aus geladener kWh und
+    # Batteriekapazitaet geschaetzt (dsoc_src "kwh").
+    points: list[tuple[str, float, int | None, float | None]] = []
     if KM_BASE_VALUE > 0 and KM_BASE_DATE:
         try:
-            points.append((KM_BASE_DATE, float(KM_BASE_VALUE), None))
+            points.append((KM_BASE_DATE, float(KM_BASE_VALUE), None, None))
         except ValueError:
             pass
     for s in asc:
@@ -256,13 +280,23 @@ def compute_km_per_charge(sessions: list[dict]) -> dict:
         if odo:
             ss, se = s.get("start_soc"), s.get("end_soc")
             dsoc = se - ss if (ss is not None and se is not None and se > ss) else None
-            points.append((s["start_time"][:10], float(odo), dsoc))
+            try:
+                kwh = float(s.get("kwh") or 0) or None
+            except (TypeError, ValueError):
+                kwh = None
+            points.append((s["start_time"][:10], float(odo), dsoc, kwh))
     per: list[dict] = []
-    for (_d0, o0, _soc0), (d1, o1, dsoc) in zip(points, points[1:]):
+    for (_d0, o0, _soc0, _kwh0), (d1, o1, dsoc, kwh) in zip(points, points[1:]):
         delta = o1 - o0
         if 0 < delta < 2000:
+            src = "soc"
+            if dsoc is None and kwh and capacity > 0:
+                dsoc = max(1, round(kwh / capacity * 100))
+                src = "kwh"
+            if dsoc is None:
+                src = None
             per.append({"date": d1, "km": round(delta), "year": d1[:4],
-                        "dsoc": dsoc,
+                        "dsoc": dsoc, "dsoc_src": src,
                         "km_full": round(delta * 100 / dsoc, 1) if dsoc else None})
     total = sum(p["km"] for p in per)
     fulls = [p["km_full"] for p in per if p["km_full"] is not None]
@@ -697,7 +731,7 @@ def _index_context():
         station_logo=station_logo,
         km_points=km_points, km_years=km_years,
         km_base_value=KM_BASE_VALUE, km_base_label=km_base_label,
-        km_per_charge=compute_km_per_charge(sessions),
+        km_per_charge=compute_km_per_charge(sessions, _battery_capacity_kwh(vehicle)),
         metrics=metrics, metrics_years=metrics_years,
         co2_factor=co2_factor,
         plate_svg_url=plate_svg_url(
