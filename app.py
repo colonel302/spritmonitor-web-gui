@@ -241,27 +241,37 @@ def compute_km_per_charge(sessions: list[dict]) -> dict:
     Feature, Freigabe 24.12.2026)."""
     asc = sorted((s for s in sessions if s.get("start_time")),
                  key=lambda s: s["start_time"])
-    points: list[tuple[str, float]] = []
+    # (Datum, Odo, dsoc): dsoc = SOC-Delta der Session an diesem Punkt —
+    # die Ladung dort erlaubt die km bis zum naechsten Punkt. Der
+    # normierte Wert (km je 100 % SOC, "km_full") macht Ladevoergaenge
+    # mit unterschiedlichem Start-SOC vergleichbar (Auftrag 27.12.)
+    points: list[tuple[str, float, int | None]] = []
     if KM_BASE_VALUE > 0 and KM_BASE_DATE:
         try:
-            points.append((KM_BASE_DATE, float(KM_BASE_VALUE)))
+            points.append((KM_BASE_DATE, float(KM_BASE_VALUE), None))
         except ValueError:
             pass
     for s in asc:
         odo = s.get("start_odometer") or s.get("end_odometer")
         if odo:
-            points.append((s["start_time"][:10], float(odo)))
+            ss, se = s.get("start_soc"), s.get("end_soc")
+            dsoc = se - ss if (ss is not None and se is not None and se > ss) else None
+            points.append((s["start_time"][:10], float(odo), dsoc))
     per: list[dict] = []
-    for (_d0, o0), (d1, o1) in zip(points, points[1:]):
+    for (_d0, o0, _soc0), (d1, o1, dsoc) in zip(points, points[1:]):
         delta = o1 - o0
         if 0 < delta < 2000:
-            per.append({"date": d1, "km": round(delta), "year": d1[:4]})
+            per.append({"date": d1, "km": round(delta), "year": d1[:4],
+                        "dsoc": dsoc,
+                        "km_full": round(delta * 100 / dsoc, 1) if dsoc else None})
     total = sum(p["km"] for p in per)
+    fulls = [p["km_full"] for p in per if p["km_full"] is not None]
     by_year: dict[str, int] = {}
     for p in per:
         by_year[p["year"]] = by_year.get(p["year"], 0) + p["km"]
     return {"per": per, "total": total,
             "avg": round(total / len(per), 1) if per else 0.0,
+            "avg_full": round(sum(fulls) / len(fulls), 1) if fulls else 0.0,
             "years": sorted(by_year, reverse=True), "by_year": by_year}
 
 

@@ -429,13 +429,13 @@
                     neonBase: chartStatusKeys.map((_, i) => statusPalKey(i)),
                     backgroundColor: statusGradient,
                     hoverBackgroundColor: (ctx) => brighten(PAL[statusPalKey(ctx.dataIndex)].base),
-                    // Gleichmaessige Trennfuge: statt 'spacing' (wedge-foermig,
-                    // an den Nahtkanten ungleich) ein Border in Panel-Hintergrund-
-                    // farbe — parallel und an jeder Naht identisch breit
-                    borderWidth: 3,
-                    borderColor: '#16202f',
-                    borderRadius: 8,
-                    spacing: 0,
+                    // Gleichmaessige Trennfuge: 'spacing' mit kleiem Radius —
+                    // keine Border-Umrandung (der dunkle Rand), gleiche Breite
+                    // an allen Nahten (Nachzug zu PR #14, Auftrag 27.12.)
+                    borderWidth: 0,
+                    borderColor: 'transparent',
+                    borderRadius: 4,
+                    spacing: 5,
                     hoverOffset: 8
                 }]
             },
@@ -476,11 +476,11 @@
                     neonBase: ['green', 'orange'],
                     backgroundColor: donutGradient,
                     hoverBackgroundColor: (ctx) => brighten(PAL[ctx.dataIndex === 0 ? 'green' : 'orange'].base),
-                    // wie statusChart: gleichmaessige Border-Trennfuge statt spacing
-                    borderWidth: 3,
-                    borderColor: '#16202f',
-                    borderRadius: 8,
-                    spacing: 0,
+                    // wie statusChart: 'spacing' mit kleiem Radius (Nachzug zu PR #14)
+                    borderWidth: 0,
+                    borderColor: 'transparent',
+                    borderRadius: 4,
+                    spacing: 5,
                     hoverOffset: 8
                 }]
             },
@@ -610,15 +610,31 @@
         (function () {
             if (!KM_PER_CHARGE || !KM_PER_CHARGE.per || !KM_PER_CHARGE.per.length) return;
             const el = document.getElementById('kmChargeChart');
+            // deutsche Datumsform (TT.MM.JJJJ) statt ISO
+            const deDate = (iso) => iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4);
             if (el && window.Chart) {
                 const per = KM_PER_CHARGE.per.slice(-24);
                 new Chart(el, {
                     type: 'bar',
-                    data: { labels: per.map(p => p.date),
-                            datasets: [{ label: 'km', data: per.map(p => p.km), backgroundColor: PAL.purple.base,
-                                         hoverBackgroundColor: () => brighten(PAL.purple.base) }] },
+                    data: { labels: per.map(p => deDate(p.date)),
+                            datasets: [
+                                { label: 'km seit letzter Ladung', data: per.map(p => p.km),
+                                  backgroundColor: PAL.purple.base,
+                                  hoverBackgroundColor: () => brighten(PAL.purple.base) },
+                                { label: 'km je volle Ladung (normiert)', data: per.map(p => p.km_full),
+                                  backgroundColor: PAL.blue.base,
+                                  hoverBackgroundColor: () => brighten(PAL.blue.base) }
+                            ] },
                     options: { responsive: true, maintainAspectRatio: false,
-                               plugins: { legend: { display: false } },
+                               plugins: {
+                                   legend: { labels: { color: textColor(), boxWidth: 12 } },
+                                   tooltip: { callbacks: {
+                                       label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y ?? '–'} km`,
+                                       afterBody: (items) => {
+                                           const p = per[items[0].dataIndex];
+                                           return p && p.dsoc ? `Ladung: ΔSOC ${p.dsoc} %` : '';
+                                       } } }
+                               },
                                scales: { y: { beginAtZero: true } } }
                 });
             }
