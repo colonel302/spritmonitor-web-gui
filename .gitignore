@@ -1,0 +1,7 @@
+# Secrets / lokale Laufzeitdateien - nie committen
+.secret_key
+.auth.json
+.env
+__pycache__/
+.venv/
+preview/
