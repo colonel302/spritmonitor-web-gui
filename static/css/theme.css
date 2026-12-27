@@ -78,7 +78,9 @@
             min-height: 150px;
         }
         .kpi-slot-top { width: 100%; display: flex; justify-content: center; align-items: center; }
-        .kpi-slot-icon { font-size: 1.4rem; opacity: .85; line-height: 1; display: flex; align-items: center; justify-content: center; }
+        /* Symbol-Wert-Abstand = 2x Wert-Bezeichnung-Abstand (Auftrag
+           27.12.): Basis-Gap .55rem via .kpi-card + hier .55rem extra */
+        .kpi-slot-icon { font-size: 1.4rem; opacity: .85; line-height: 1; display: flex; align-items: center; justify-content: center; margin-bottom: .55rem; }
         .kpi-slot-value { font-size: 1.7rem; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; }
         .kpi-slot-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .6; display: flex; align-items: center; justify-content: center; }
         /* Session-Cards (Glas) */
@@ -489,7 +491,9 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 
 /* Stift-Button + Override-Formular am Kennzeichen (Auftrag 26.12.):
    Gleiche Look-Sprache wie der Foto-Stift, Formular als kompaktes Panel */
-.plate-wrap { position: relative; display: block; width: 100%; z-index: 5; }
+/* Kennzeichen auf 90% der Spaltenbreite (Auftrag 27.12.: "etwas gross,
+   auf 90% verkleinern"); zentriert ueber align-items der Spalte */
+.plate-wrap { position: relative; display: block; width: 90%; z-index: 5; }
 .plate-edit {
   position: absolute; right: -.75rem; top: -.75rem; z-index: 2;
   width: 1.5rem; height: 1.5rem; border-radius: 50%;
