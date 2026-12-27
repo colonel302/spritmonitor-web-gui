@@ -182,6 +182,15 @@ def to_local(iso_str: str) -> str:
     except (ValueError, TypeError):
         return iso_str
 
+
+def de(value, digits: int = 1) -> str:
+    """Deutsche Dezimaldarstellung fuer die Anzeige — Komma statt
+    Punkt (Auftrag 27.12.); Parse-Seite kommert parse_float bereits."""
+    try:
+        return "{:.{n}f}".format(float(value), n=int(digits)).replace(".", ",")
+    except (TypeError, ValueError):
+        return str(value)
+
 # Connector-API-Konfiguration (aus Umgebung oder Secrets-Datei)
 CONNECTOR_URL = os.environ.get("CONNECTOR_URL", "http://host.docker.internal:8091")
 CONNECTOR_TOKEN = os.environ.get("CONNECTOR_TOKEN", "")
@@ -726,7 +735,7 @@ def _index_context():
         sessions_from_archive=sessions_from_archive,
         total_kwh=total_kwh, total_cost=total_cost,
         total_sessions=total_sessions,
-        to_local=to_local, vehicle=vehicle, years=years,
+        to_local=to_local, de=de, vehicle=vehicle, years=years,
         dur_parts=dur_parts, version=get_version(),
         station_logo=station_logo,
         km_points=km_points, km_years=km_years,

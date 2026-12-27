@@ -15,13 +15,13 @@
             <div class="panel kpi-card">
                 <div class="kpi-slot kpi-slot-top">&nbsp;</div>
                 <div class="kpi-slot kpi-slot-icon"><span class="kpi-chip chip-primary"><i class="bi bi-battery-charging"></i></span></div>
-                <div class="kpi-slot kpi-slot-value">{{ '%.1f' | format(total_kwh) }}</div>
+                <div class="kpi-slot kpi-slot-value">{{ de(total_kwh, 1) }}</div>
                 <div class="kpi-slot kpi-slot-label">kWh gesamt</div>
             </div>
             <div class="panel kpi-card">
                 <div class="kpi-slot kpi-slot-top">&nbsp;</div>
                 <div class="kpi-slot kpi-slot-icon"><span class="kpi-chip chip-success"><i class="bi bi-currency-euro"></i></span></div>
-                <div class="kpi-slot kpi-slot-value" id="costKPIValue">{{ '%.2f' | format(total_cost) }} €</div>
+                <div class="kpi-slot kpi-slot-value" id="costKPIValue">{{ de(total_cost, 2) }} €</div>
                 <div class="kpi-slot kpi-slot-label">Kosten</div>
             </div>
             <div class="panel kpi-card">
@@ -35,7 +35,7 @@
                 <div class="kpi-slot kpi-slot-icon"><span class="kpi-chip chip-warning"><i class="bi bi-speedometer"></i></span></div>
                 {% if total_sessions > 0 %}
                   {% set avg_kwh = total_kwh / total_sessions %}
-                  <div class="kpi-slot kpi-slot-value">{{ '%.1f' | format(avg_kwh) }}</div>
+                  <div class="kpi-slot kpi-slot-value">{{ de(avg_kwh, 1) }}</div>
                 {% else %}
                   <div class="kpi-slot kpi-slot-value">—</div>
                 {% endif %}
@@ -45,7 +45,7 @@
                 <div class="kpi-slot kpi-slot-top">&nbsp;</div>
                 <div class="kpi-slot kpi-slot-icon"><span class="kpi-chip chip-teal"><i class="bi bi-currency-exchange"></i></span></div>
                 {% if total_kwh > 0 and total_cost > 0 %}
-                  <div class="kpi-slot kpi-slot-value">{{ '%.2f' | format(total_cost / total_kwh) }} €</div>
+                  <div class="kpi-slot kpi-slot-value">{{ de(total_cost / total_kwh, 2) }} €</div>
                 {% else %}
                   <div class="kpi-slot kpi-slot-value">—</div>
                 {% endif %}

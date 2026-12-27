@@ -118,7 +118,7 @@
                 const price = g.cost ? g.cost.toFixed(2).replace('.', ',') + ' €' : '–';
                 return '<tr><td>' + g.name + '</td>' +
                        '<td class="text-end">' + g.count + '</td>' +
-                       '<td class="text-end">' + g.kwh.toFixed(1) + '</td>' +
+                       '<td class="text-end">' + g.kwh.toFixed(1).replace('.', ',') + '</td>' +
                        '<td class="text-end">' + price + '</td></tr>';
             }).join('');
         }
@@ -387,7 +387,7 @@
                             label: (ctx) => {
                                 const p = ctx.raw;
                                 const d = new Date(p.d);
-                                return `${d.toLocaleDateString('de-DE')}: ${fmtDur(p.x)}, Ø ${p.y.toFixed(1)} kW`;
+                                return `${d.toLocaleDateString('de-DE')}: ${fmtDur(p.x)}, Ø ${p.y.toFixed(1).replace('.', ',')} kW`;
                             }
                         }
                     }
@@ -524,7 +524,7 @@
                     }
                 }
             });
-            document.getElementById('costKPIValue').textContent = sum.toFixed(2) + ' €';
+            document.getElementById('costKPIValue').textContent = sum.toFixed(2).replace('.', ',') + ' €';
         }
         {% endif %}
 
