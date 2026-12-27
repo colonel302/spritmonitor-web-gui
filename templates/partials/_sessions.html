@@ -88,11 +88,11 @@
                             </div>
                         </div>
 
-                        <!-- Zeile 2: Anbieter mit Logo linksbuendig, Ø €/kWh
-                             rechtsbuendig (2 Nachkommastellen); Platzhalter
+                        <!-- Zeile 2: Anbieter links, AC/DC mittig, Ø €/kWh
+                             rechts (3-Spalten-Grid, 26.12.11); Platzhalter
                              (unsichtbar), damit alle Karten gleich hoch bleiben -->
-                        <p class="station-row text-body-secondary mb-1 d-flex justify-content-between align-items-center gap-2">
-                            <span class="d-inline-flex align-items-center gap-2 station-wrap">
+                        <p class="station-row text-body-secondary mb-1">
+                            <span class="station-left d-inline-flex align-items-center gap-2 station-wrap">
                                 {% if session.stationname %}
                                     {% set logo = station_logo(session.stationname) %}
                                     {% if logo %}
@@ -105,12 +105,16 @@
                                     <span class="invisible">–</span>
                                 {% endif %}
                             </span>
-                            <span class="d-inline-flex align-items-center gap-2">
+                            <span class="station-mid">
                                 {% if session.charge_type %}
                                 <span class="badge type-badge {% if session.charge_type == 'dc' %}text-bg-warning{% else %}text-bg-success{% endif %}" title="Ladetyp{% if session.charge_type_manual %} (manuell gesetzt){% endif %} — Farbschema: gruen = AC, orange = DC">{{ session.charge_type|upper }}{% if session.charge_type_manual %} ✎{% elif session.power_from_ha %}<span class="src-dot src-ha" title="Ladetyp aus der HA-Leistung abgeleitet"></span>{% elif (session.sm_src or {}).get('power') %}<span class="src-dot src-sm" title="Ladetyp von Spritmonitor abgeleitet"></span>{% endif %}</span>
                                 {% endif %}
+                            </span>
+                            <span class="station-right text-nowrap">
                                 {% if session.total_cost and session.kwh and session.kwh > 0 %}
-                                <span class="text-nowrap">Ø {{ de(session.total_cost / session.kwh, 2) }} €/kWh<span class="src-dot src-calc" title="berechnet aus Preis und kWh"></span></span>
+                                Ø {{ de(session.total_cost / session.kwh, 2) }} €/kWh<span class="src-dot src-calc" title="berechnet aus Preis und kWh"></span>
+                                {% else %}
+                                <span class="invisible">–</span>
                                 {% endif %}
                             </span>
                         </p>

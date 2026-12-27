@@ -230,6 +230,17 @@
         .station-row { font-size: 1.15rem; }
         .station-row .station-wrap { min-width: 0; }
         .station-row .station-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        /* Anbieter-Zeile als 3-Spalten-Grid (26.12.11): Anbieter links,
+           AC/DC exakt mittig, Ø €/kWh rechts — «links/rechts/mitten» */
+        .station-row {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: .5rem;
+        }
+        .station-row .station-left { justify-self: start; min-width: 0; }
+        .station-row .station-mid { justify-self: center; }
+        .station-row .station-right { justify-self: end; text-align: right; }
         /* Gesamtpreis-Zeile: zentriert, 30 % grosser als die Kennzahlen */
         .cost-row { font-size: 1.625rem; }
         @media (max-width: 575.98px) {
