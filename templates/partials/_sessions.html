@@ -122,7 +122,7 @@
                         <!-- Zeile 3: Gesamtpreis zentriert, grosse Groesse -->
                         <p class="cost-row fw-bold text-success text-center mb-2">
                             {% if session.total_cost %}
-                            <i class="bi bi-currency-euro"></i> {{ de(session.total_cost, 2) }} €{% if session.cost_manual %}<span class="src-dot src-manual" title="Preis manuell uebernommen (Rechnung)"></span>{% elif (session.sm_src or {}).get('cost') %}<span class="src-dot src-sm" title="Preis von Spritmonitor importiert"></span>{% endif %}
+                            <i class="bi bi-cash-coin" title="Gesamtpreis"></i> {{ de(session.total_cost, 2) }} €{% if session.cost_manual %}<span class="src-dot src-manual" title="Preis manuell uebernommen (Rechnung)"></span>{% elif (session.sm_src or {}).get('cost') %}<span class="src-dot src-sm" title="Preis von Spritmonitor importiert"></span>{% endif %}
                             {% else %}
                             <span class="invisible">–</span>
                             {% endif %}
