@@ -71,7 +71,8 @@
            zentriert, Abstand = 2x der Einheiten-Abstand), Einheiten
            darunter (Abstand wie bisher), Basis-Zeile unter den Einheiten.
            Absolute Positionierung haelt den Wert mittig, unabhaengig von
-           den Hoehen der Nachbarn; Wert Hoehe = 1.7rem (line-height 1). */
+           den Hoehen der Nachbarn; Wert Hoehe = 2rem (line-height 1) —
+           die calc()-Konstanten .1rem/1rem sind dessen Haelfte. */
         .kpi-card {
             position: relative;
             text-align: center; padding: 1rem .75rem;
@@ -79,7 +80,7 @@
         .kpi-slot-top { display: none; }
         .kpi-slot-icon {
             position: absolute; left: 50%;
-            top: calc(50% - .85rem - 1.1rem);
+            top: calc(50% - 1rem - 1.1rem);
             transform: translate(-50%, -100%);
             font-size: 1.4rem; opacity: .85; line-height: 1;
             display: flex; align-items: center; justify-content: center;
@@ -87,19 +88,19 @@
         .kpi-slot-value {
             position: absolute; top: 50%; left: 50%;
             transform: translate(-50%, -50%);
-            font-size: 1.7rem; font-weight: 800; line-height: 1;
+            font-size: 2rem; font-weight: 800; line-height: 1;
             white-space: nowrap;
         }
         .kpi-slot-label {
             position: absolute; left: 50%;
-            top: calc(50% + .85rem + .55rem);
+            top: calc(50% + 1rem + .55rem);
             transform: translateX(-50%);
             font-size: .72rem; line-height: 1; text-transform: uppercase;
             letter-spacing: .08em; opacity: .6; white-space: nowrap;
         }
         .kpi-slot-base {
             position: absolute; left: 50%;
-            top: calc(50% + .85rem + .55rem + .72rem + .55rem);
+            top: calc(50% + 1rem + .55rem + .72rem + .55rem);
             transform: translateX(-50%);
             font-size: .72rem; line-height: 1; opacity: .6; white-space: nowrap;
         }
