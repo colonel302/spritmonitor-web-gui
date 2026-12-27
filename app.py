@@ -191,6 +191,18 @@ def de(value, digits: int = 1) -> str:
     except (TypeError, ValueError):
         return str(value)
 
+
+def hhmm(iso_str: str) -> str:
+    """Nur die Uhrzeit (HH:MM) aus einer ISO-Zeit in lokaler Zeitzone."""
+    t = to_local(iso_str)
+    return t[11:] if len(t) >= 16 else t
+
+
+def dmy(iso_str: str) -> str:
+    """Nur das Datum (TT.MM.JJJJ) aus einer ISO-Zeit in lokaler Zeitzone."""
+    t = to_local(iso_str)
+    return t[:10] if len(t) >= 10 else t
+
 # Connector-API-Konfiguration (aus Umgebung oder Secrets-Datei)
 CONNECTOR_URL = os.environ.get("CONNECTOR_URL", "http://host.docker.internal:8091")
 CONNECTOR_TOKEN = os.environ.get("CONNECTOR_TOKEN", "")
@@ -216,6 +228,8 @@ def _build_mock_sessions() -> list[dict]:
             "start_time": dt.isoformat(),
             "kwh": kwh,
             "duration_minutes": dur,
+            "end_time": (dt + timedelta(minutes=dur)).isoformat(),
+            "end_time_from_ha": i % 3 != 0,
             "avg_power_kw": round(kwh / (dur / 60), 1),
             "total_cost": cost,
             "start_soc": 10 + (i * 5) % 20,
@@ -745,7 +759,8 @@ def _index_context():
         sessions_from_archive=sessions_from_archive,
         total_kwh=total_kwh, total_cost=total_cost,
         total_sessions=total_sessions,
-        to_local=to_local, de=de, vehicle=vehicle, years=years,
+        to_local=to_local, de=de, hhmm=hhmm, dmy=dmy,
+        vehicle=vehicle, years=years,
         dur_parts=dur_parts, version=get_version(),
         station_logo=station_logo,
         km_points=km_points, km_years=km_years,

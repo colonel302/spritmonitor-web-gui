@@ -4,11 +4,15 @@ Der Changelog beschreibt immer nur die **aktuellste** Version.
 Die Pre-Release-Historie (26.12.x-alpha) ist archiviert und wird im Repo
 nicht mehr gefuehrt.
 
-## 26.12.1 — Release (27.12.2026)
+## 26.12.7 — Release (27.12.2026)
 
-- Erstes Release nach Ausgruendung aus dem spritmonitor-connector-Repo:
-  eigenes Repo, eigene Versionierung, Image-Bereitstellung ueber GHCR
-- Kennzeichen-Rekonstruktion als eigene Python/SVG-Implementierung
-  (plates.py) statt vendorierter Fremdcode; Stift-Formular am Kennzeichen
-  fuer Bundesland-Siegel, Zulassungsstelle und HU-Monat/-Jahr
-- Docker-Image reines Python (keine Node-Runtime, kein Fremdcode im Image)
+- **Start–Ende im Kartenkopf:** Uhrzeit-Symbole vor Start und Ende,
+  Datum mit Kalender-Icon in der Zeile darueber/unter; Endzeit mit
+  cyanem Punkt (aus HA) oder grauem (berechnet = Start + Dauer)
+- **Quellen-Prioritaet HA > manuell > Spritmonitor** in allen
+  Markierungs-Ketten (kWh, Dauer, Leistung, km); Legende erklaert die
+  Prioritaet; Spritmonitor-Werte erscheinen nur noch, wo es keinen
+  HA-Wert gibt
+- Deutsche Komma-Darstellung, Ruecknavigations-Fix und Quellen-Punkte
+  fuer alle Werte sind in 26.12.4–26.12.6 eingearbeitet und bleiben
+  bestehen
