@@ -590,3 +590,5 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 }
 .session-times .t-soc { font-weight: 400; }
 .session-times .t-sep { color: var(--bs-secondary-color); }
+/* Kachel anklickbar fuer Bearbeiten-Symbol (Auftrag 27.12.) */
+.session-card { cursor: pointer; }

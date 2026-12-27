@@ -194,6 +194,33 @@
             });
         })();
 
+        // Kachel-Klick: das Stift-Symbol (und damit Bearbeiten +
+        // Loeschen dahinter) bleibt standardmaessig versteckt und wird
+        // erst beim Klick auf die Kachel eingeblendet (Auftrag 27.12.).
+        // Klicks auf Buttons/Forms/Inputs loesen das nicht aus; wird das
+        // Stift-Symbol wieder versteckt, schliesst sich auch der
+        // Edit-Bereich.
+        (function () {
+            document.addEventListener('click', ev => {
+                if (ev.target.closest('button, a, form, input, select, textarea, label')) return;
+                const card = ev.target.closest('.session-card');
+                if (!card) return;
+                const item = card.closest('.session-item');
+                const btn = item && item.querySelector('.btn-edit');
+                if (!btn) return;
+                const nowHidden = btn.classList.toggle('d-none');
+                if (nowHidden) {
+                    const section = item.querySelector('.edit-section');
+                    if (section && !section.classList.contains('d-none')) {
+                        section.classList.add('d-none');
+                        btn.setAttribute('aria-expanded', 'false');
+                        btn.innerHTML = '<i class="bi bi-pencil"></i>';
+                        btn.title = 'Werte bearbeiten (Ladetyp, SOC, km)';
+                    }
+                }
+            });
+        })();
+
 // Theme-Umschalter: drei Themes (light / neon / dark), Standard: neon.
         // data-ui-theme = eigenes Design-Theme; data-bs-theme = Bootstrap-
         // Schema (neon und dark teilen sich das Dark-Schema).
