@@ -573,5 +573,6 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 .src-ha     { background: #4cc9f0; }
 .src-sm     { background: #57cc99; }
 .src-manual { background: #f4a259; }
+.src-calc { background: #9ca3af; }
 .src-legend { font-size: .72rem; white-space: nowrap; }
 .src-legend .src-dot { margin-left: 0; margin-right: .25em; }

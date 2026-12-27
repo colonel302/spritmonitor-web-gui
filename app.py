@@ -227,6 +227,16 @@ def _build_mock_sessions() -> list[dict]:
             "status": statuses[i],
             "start_odometer": odo - 400,
             "end_odometer": odo,
+            # Herkunft-Mischlage wie im Live-Betrieb (Mock fuer Farbpunkte)
+            "soc_from_ha": i % 2 == 0,
+            "odo_from_ha": i % 2 == 0,
+            "power_from_ha": i % 2 == 0,
+            "measured": i % 7 == 0,
+            "sm_src": ({"kwh": True, "cost": i % 3 == 0, "odo": True,
+                        "dur": True, "soc": True, "type": True,
+                        "power": True, "station": True} if i % 2 else {}),
+            "station_manual": i % 4 == 2,
+            "note_manual": i % 4 == 0,
         })
     sessions.reverse()
     return sessions
@@ -823,7 +833,9 @@ def set_cost(session_id):
     else:
         flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
 
-    return redirect(url_for("index"))
+    # nach der Aktion zurueck zur Ursprungsseite (nicht immer zur Haupt-
+    # seite springen; Fallback index fuer Direkt-POSTs ohne Referrer)
+    return redirect(request.referrer or url_for("index"))
 
 
 @app.route("/session/<session_id>/odometer", methods=["POST"])
@@ -846,7 +858,9 @@ def set_odometer(session_id):
     else:
         flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
 
-    return redirect(url_for("index"))
+    # nach der Aktion zurueck zur Ursprungsseite (nicht immer zur Haupt-
+    # seite springen; Fallback index fuer Direkt-POSTs ohne Referrer)
+    return redirect(request.referrer or url_for("index"))
 
 
 @app.route("/session/<session_id>/charge_type", methods=["POST"])
@@ -868,7 +882,9 @@ def set_charge_type(session_id):
     else:
         flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
 
-    return redirect(url_for("index"))
+    # nach der Aktion zurueck zur Ursprungsseite (nicht immer zur Haupt-
+    # seite springen; Fallback index fuer Direkt-POSTs ohne Referrer)
+    return redirect(request.referrer or url_for("index"))
 
 
 @app.route("/session/<session_id>/soc", methods=["POST"])
@@ -892,7 +908,9 @@ def set_soc(session_id):
     else:
         flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
 
-    return redirect(url_for("index"))
+    # nach der Aktion zurueck zur Ursprungsseite (nicht immer zur Haupt-
+    # seite springen; Fallback index fuer Direkt-POSTs ohne Referrer)
+    return redirect(request.referrer or url_for("index"))
 
 
 # Anbieter -> Domain fuer die Logo-Anzeige (Google-Favicon-Service).
@@ -963,7 +981,9 @@ def set_duration(session_id):
         flash(f"Ladedauer für Session {session_id} gesetzt", "success")
     else:
         flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
-    return redirect(url_for("index"))
+    # nach der Aktion zurueck zur Ursprungsseite (nicht immer zur Haupt-
+    # seite springen; Fallback index fuer Direkt-POSTs ohne Referrer)
+    return redirect(request.referrer or url_for("index"))
 
 
 @app.route("/session/<session_id>/start_time", methods=["POST"])
@@ -984,7 +1004,9 @@ def set_start_time(session_id):
         flash(f"Startzeit für Session {session_id} gesetzt", "success")
     else:
         flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
-    return redirect(url_for("index"))
+    # nach der Aktion zurueck zur Ursprungsseite (nicht immer zur Haupt-
+    # seite springen; Fallback index fuer Direkt-POSTs ohne Referrer)
+    return redirect(request.referrer or url_for("index"))
 
 
 @app.route("/session/<session_id>/reset_changed", methods=["POST"])
@@ -1002,7 +1024,9 @@ def reset_changed(session_id):
         flash(f"Änderung für Session {session_id} zurückgesetzt", "success")
     else:
         flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
-    return redirect(url_for("index"))
+    # nach der Aktion zurueck zur Ursprungsseite (nicht immer zur Haupt-
+    # seite springen; Fallback index fuer Direkt-POSTs ohne Referrer)
+    return redirect(request.referrer or url_for("index"))
 
 
 @app.route("/session/<session_id>/station", methods=["POST"])
@@ -1023,7 +1047,9 @@ def set_station(session_id):
         flash(f"Anbieter für Session {session_id} gesetzt", "success")
     else:
         flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
-    return redirect(url_for("index"))
+    # nach der Aktion zurueck zur Ursprungsseite (nicht immer zur Haupt-
+    # seite springen; Fallback index fuer Direkt-POSTs ohne Referrer)
+    return redirect(request.referrer or url_for("index"))
 
 
 @app.route("/session/<session_id>/upload", methods=["POST"])
@@ -1051,7 +1077,9 @@ def upload_session(session_id):
     else:
         flash(f"Übertragung fehlgeschlagen: "
               f"{outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
-    return redirect(url_for("index"))
+    # nach der Aktion zurueck zur Ursprungsseite (nicht immer zur Haupt-
+    # seite springen; Fallback index fuer Direkt-POSTs ohne Referrer)
+    return redirect(request.referrer or url_for("index"))
 
 
 @app.route("/upload_all", methods=["POST"])
@@ -1096,7 +1124,9 @@ def upload_all():
         flash(f"Fehler bei {len(failed)} Session(s): " + "; ".join(failed), "error")
     if not ok and not failed:
         flash("Keine Sessions zum Übertragen übermittelt", "error")
-    return redirect(url_for("index"))
+    # nach der Aktion zurueck zur Ursprungsseite (nicht immer zur Haupt-
+    # seite springen; Fallback index fuer Direkt-POSTs ohne Referrer)
+    return redirect(request.referrer or url_for("index"))
 
 
 @app.route("/session/<session_id>/delete", methods=["POST"])
@@ -1112,7 +1142,9 @@ def delete_session(session_id):
     else:
         flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
 
-    return redirect(url_for("index"))
+    # nach der Aktion zurueck zur Ursprungsseite (nicht immer zur Haupt-
+    # seite springen; Fallback index fuer Direkt-POSTs ohne Referrer)
+    return redirect(request.referrer or url_for("index"))
 
 
 @app.route("/import_last", methods=["POST"])
@@ -1133,7 +1165,9 @@ def import_last():
     else:
         flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
 
-    return redirect(url_for("index"))
+    # nach der Aktion zurueck zur Ursprungsseite (nicht immer zur Haupt-
+    # seite springen; Fallback index fuer Direkt-POSTs ohne Referrer)
+    return redirect(request.referrer or url_for("index"))
 
 
 @app.route("/import_sm", methods=["POST"])
@@ -1148,7 +1182,9 @@ def import_sm():
     else:
         flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
 
-    return redirect(url_for("index"))
+    # nach der Aktion zurueck zur Ursprungsseite (nicht immer zur Haupt-
+    # seite springen; Fallback index fuer Direkt-POSTs ohne Referrer)
+    return redirect(request.referrer or url_for("index"))
 
 
 @app.route("/sync", methods=["POST"])
@@ -1168,7 +1204,9 @@ def sync():
     else:
         flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
 
-    return redirect(url_for("index"))
+    # nach der Aktion zurueck zur Ursprungsseite (nicht immer zur Haupt-
+    # seite springen; Fallback index fuer Direkt-POSTs ohne Referrer)
+    return redirect(request.referrer or url_for("index"))
 
 
 # ---------- Einstellungen: Fahrzeugfoto + Passwort (Auftrag 25.12.) ----------
