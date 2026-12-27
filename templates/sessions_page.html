@@ -2,6 +2,11 @@
 {% block title %}Ladesessions{% endblock %}
 {% block content %}
 {% include "partials/_sync.html" %}
+{# Gemeinsame Datenaustausch-Leiste zwischen Sync-Karte und Liste
+   (26.12.13): Import links, Export rechts — ein Ordnungsschema #}
+<div class="mb-3">
+    {% include "partials/_actions.html" %}
+</div>
 {% include "partials/_sessions.html" %}
 {% endblock %}
 {% block scripts %}
