@@ -25,6 +25,11 @@ services:
       # Container-Rebuilds bei Updates
       - DATA_DIR=/data
       - SECRET_KEY=${SECRET_KEY:-}
+      # Ingest-Token fuer den Push-Archiv-Endpoint (gui_push_token im
+      # HA-Add-on). Wert in der .env eintragen (selbst erzeugen, z. B.
+      # openssl rand -hex 24); ohne Wert erzeugt die GUI einen
+      # Auto-Fallback in /data/.ingest_token.
+      - INGEST_TOKEN=${INGEST_TOKEN:-}
     volumes:
       - spritmonitor-gui-data:/data
     restart: unless-stopped
