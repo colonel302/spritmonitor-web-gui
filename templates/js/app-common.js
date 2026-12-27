@@ -98,9 +98,9 @@
                                 const so = item.querySelector('.soc-start');
                                 const eo = item.querySelector('.soc-end');
                                 if (so) so.textContent =
-                                    sIn.value ? '(' + sIn.value.replace('.', ',') + ' %)' : '(–)';
+                                    sIn.value ? sIn.value.replace('.', ',') + ' %' : '–';
                                 if (eo) eo.textContent =
-                                    eIn.value ? '(' + eIn.value.replace('.', ',') + ' %)' : '(–)';
+                                    eIn.value ? eIn.value.replace('.', ',') + ' %' : '–';
                             }
                             // Ladetyp-Badge direkt in der Karte aktualisieren
                             const ctIn = form.querySelector('[name="charge_type"]');

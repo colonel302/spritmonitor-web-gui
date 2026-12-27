@@ -576,3 +576,17 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 .src-calc { background: #9ca3af; }
 .src-legend { font-size: .72rem; white-space: nowrap; }
 .src-legend .src-dot { margin-left: 0; margin-right: .25em; }
+/* Kopfzeile Start/Ende: zwei Zeilen, Spalten exakt untereinander
+   (Auftrag 27.12.): Symbol-Datum-Symbol-Uhrzeit – Symbol-SOC */
+.session-times {
+  display: grid;
+  grid-template-columns: max-content max-content max-content
+                        max-content max-content max-content max-content;
+  column-gap: .3em;
+  row-gap: .1rem;
+  align-items: center;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.session-times .t-soc { font-weight: 400; }
+.session-times .t-sep { color: var(--bs-secondary-color); }
