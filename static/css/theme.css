@@ -72,7 +72,7 @@
             text-align: center; padding: 1rem .75rem;
             display: grid;
             grid-template-rows: 36px 30px 48px 22px;
-            row-gap: 0; align-items: center; justify-items: center;
+            row-gap: .4rem; align-items: center; justify-items: center;
             min-height: 150px;
         }
         .kpi-slot-top { width: 100%; display: flex; justify-content: center; align-items: center; height: 36px; }
@@ -496,6 +496,21 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
   transition: background .15s ease;
 }
 .plate-edit:hover, .plate-edit:focus { background: rgba(15, 23, 42, .85); color: #fff; }
+/* Stift-Symbole (Foto + Kennzeichen) erst bei Mouseover/Fokus sichtbar
+   (Auftrag 27.12.); auf Touch-Geraeten ohne Hover immer sichtbar,
+   Formulareingabe bleibt per Tastatur (focus-within) erreichbar. */
+.vehicle-photo-edit, .plate-edit {
+  opacity: 0; transition: opacity .15s ease, background .15s ease;
+}
+.vehicle-photo-wrap:hover .vehicle-photo-edit,
+.vehicle-photo-wrap:focus-within .vehicle-photo-edit,
+.plate-wrap:hover .plate-edit,
+.plate-wrap:focus-within .plate-edit,
+.plate-wrap:has(.plate-edit-form:not(.d-none)) .plate-edit,
+.vehicle-photo-edit:focus, .plate-edit:focus { opacity: 1; }
+@media (hover: none) {
+  .vehicle-photo-edit, .plate-edit { opacity: 1; }
+}
 .plate-edit-form {
   position: absolute; z-index: 3; right: 0; top: 1.75rem;
   min-width: 240px; padding: .75rem;
