@@ -10,11 +10,22 @@
 {% include "partials/_sessions.html" %}
 {% endblock %}
 {% block scripts %}
-    <!-- Anbieter-Vorschlaege fuer alle stationname-Eingabefelder -->
+    <!-- Anbieter-Vorschlaege fuer alle stationname-Eingabefelder.
+         Ordnung: die zuletzt genutzten 5 Anbieter (Session-Liste ist
+         neueste-zuerst) stehen oben, danach der Rest alphabetisch. -->
     <datalist id="stationSuggestions">
         {% set known_stations = ['Home', 'EnBW', 'Mercedes', 'Aldi Nord', 'Kaufland', 'Lidl', 'Electra', 'Freshmile', 'Allego', 'Ionity', 'Fastned', 'Tesla', 'Aral pulse', 'Shell', 'Esso', 'TotalEnergies', 'ATU', 'Eneo', 'EWE'] %}
         {% set used_stations = sessions|map(attribute='stationname')|select|list %}
-        {% for name in (known_stations + used_stations)|unique %}
+        {% set recent = [] %}
+        {% for n in used_stations %}
+            {% if n and n not in recent and recent|length < 5 %}
+                {% set _ = recent.append(n) %}
+            {% endif %}
+        {% endfor %}
+        {% for name in recent %}
+        <option value="{{ name }}"></option>
+        {% endfor %}
+        {% for name in (known_stations + used_stations)|unique|reject('in', recent)|reject('eq', '')|sort(case_sensitive=false) %}
         <option value="{{ name }}"></option>
         {% endfor %}
     </datalist>
