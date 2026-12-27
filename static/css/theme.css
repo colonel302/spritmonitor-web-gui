@@ -66,23 +66,43 @@
             border-radius: var(--card-radius);
             box-shadow: var(--glass-shadow);
         }
-        /* KPI-Karten: Symbol, Wert, Bezeichnung mit GLEICHEN Abstaenden
-           (flex column + gap; keine festen Slot-Hoehen mehr — die 46px-
-           Chips ragten sonst aus den 30px-Zeilen und wirkten gequetscht;
-           Auftrag 27.12.). Karten bleiben via .kpi-row gleich hoch. */
+        /* KPI-Karten (Auftrag 27.12.): DER WERT liegt exakt in der Mitte
+           der Karte (oben=unten, links=rechts). Symbol darueber (horizontal
+           zentriert, Abstand = 2x der Einheiten-Abstand), Einheiten
+           darunter (Abstand wie bisher), Basis-Zeile unter den Einheiten.
+           Absolute Positionierung haelt den Wert mittig, unabhaengig von
+           den Hoehen der Nachbarn; Wert Hoehe = 1.7rem (line-height 1). */
         .kpi-card {
+            position: relative;
             text-align: center; padding: 1rem .75rem;
-            display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-            gap: .55rem;
-            min-height: 150px;
         }
-        .kpi-slot-top { width: 100%; display: flex; justify-content: center; align-items: center; }
-        /* Symbol-Wert-Abstand = 2x Wert-Bezeichnung-Abstand (Auftrag
-           27.12.): Basis-Gap .55rem via .kpi-card + hier .55rem extra */
-        .kpi-slot-icon { font-size: 1.4rem; opacity: .85; line-height: 1; display: flex; align-items: center; justify-content: center; margin-bottom: .55rem; }
-        .kpi-slot-value { font-size: 1.7rem; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; }
-        .kpi-slot-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .6; display: flex; align-items: center; justify-content: center; }
+        .kpi-slot-top { display: none; }
+        .kpi-slot-icon {
+            position: absolute; left: 50%;
+            top: calc(50% - .85rem - 1.1rem);
+            transform: translate(-50%, -100%);
+            font-size: 1.4rem; opacity: .85; line-height: 1;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .kpi-slot-value {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.7rem; font-weight: 800; line-height: 1;
+            white-space: nowrap;
+        }
+        .kpi-slot-label {
+            position: absolute; left: 50%;
+            top: calc(50% + .85rem + .55rem);
+            transform: translateX(-50%);
+            font-size: .72rem; line-height: 1; text-transform: uppercase;
+            letter-spacing: .08em; opacity: .6; white-space: nowrap;
+        }
+        .kpi-slot-base {
+            position: absolute; left: 50%;
+            top: calc(50% + .85rem + .55rem + .72rem + .55rem);
+            transform: translateX(-50%);
+            font-size: .72rem; line-height: 1; opacity: .6; white-space: nowrap;
+        }
         /* Session-Cards (Glas) */
         .session-card {
             border-radius: var(--card-radius);
@@ -190,9 +210,14 @@
         /* Charts: alle gleich hoch (fixe Hoehe, unabhaengig von der KPI-Reihe) */
         .chart-panel { height: 340px; display: flex; flex-direction: column; }
         .chart-container { position: relative; flex: 1; min-height: 0; }
+        /* Kopfzeilen beider Charts gleich hoch (Auftrag 27.12.: Grids auf
+           einer Linie, Plotflaechen gleich gross) — h6 und Flex-Header
+           mit Dropdown teilen sich dieselbe Mindesthoehe */
+        .chart-panel > h6 { min-height: 2rem; display: flex; align-items: center; }
+        .chart-panel > .d-flex { min-height: 2rem; }
         /* KPI-Reihe: gleiche Hoehe fuer alle Karten (auch mit Dropdown) */
         .kpi-row { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
-        .kpi-row .panel { flex: 1 1 180px; display: flex; flex-direction: column; justify-content: center; min-height: 120px; }
+        .kpi-row .panel { flex: 1 1 180px; display: flex; flex-direction: column; justify-content: center; min-height: 176px; }
         /* Kennzahlen-Zeile der Ladekarten: alle Werte gleich groes,
            eng beieinander, eine Zeile; auf sehr schmalen Screens
            leicht verkleinert, damit nichts umbricht */
@@ -459,8 +484,8 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 [data-ui-theme="neon"] .session-card.fx-box-orange { --fx-b: rgba(249, 115, 22, .9); --fx-box: rgba(249, 115, 22, .8); --fx-box2: rgba(249, 115, 22, .5); --fx-in: rgba(249, 115, 22, .18); --fx-f: rgba(249, 115, 22, 1); --fx-in2: rgba(249, 115, 22, .15); }
 [data-ui-theme="neon"] .session-card.fx-box-blue { --fx-b: rgba(14, 165, 233, .9); --fx-box: rgba(14, 165, 233, .8); --fx-box2: rgba(14, 165, 233, .5); --fx-in: rgba(14, 165, 233, .18); --fx-f: rgba(14, 165, 233, 1); --fx-in2: rgba(14, 165, 233, .15); }
 
-/* Kennzahlen pro 100 km (Variante A: Basis-Microzeile in den KPI-Cards) */
-.kpi-slot-base { font-size: .72rem; opacity: .6; margin-top: .15rem; }
+/* Kennzahlen pro 100 km (Variante A: Basis-Microzeile in den KPI-Cards)
+   — Style liegt jetzt im KPI-Block oben (absolute Positionierung) */
 
 /* Variante D: Stat-Gruppe im Fahrzeug-Header */
 .vehicle-metrics .vm-row { display: flex; gap: 2rem; flex-wrap: wrap; }
