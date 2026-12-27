@@ -477,6 +477,24 @@ def _save_plate_overrides(data: dict) -> None:
     os.replace(tmp, PLATE_OVERRIDES_PATH)
 
 
+def _next_hu_year(constyear: int | None) -> int | None:
+    """Naechstes Faelligkeitsjahr der HU aus dem Baujahr (constyear).
+
+    Rechtsgrundlage (StVZO Anlage VIII Nr. 2.1, Pkw): erstmals nach
+    36 Monaten ab Zulassung, danach alle 24 Monate. Da getconfig nur
+    das Jahr liefert, wird als Grundlage constyear + 3 Jahre genommen
+    und die Folge (+2 Jahre) auf das laufende Jahr aufgerundet:
+    z. B. Baujahr 2026 -> erste HU 2029, naechste Faelligkeit 2029.
+    """
+    if not constyear:
+        return None
+    year = int(constyear) + 3
+    current = datetime.now(TZ).year
+    while year < current:
+        year += 2
+    return year
+
+
 def plate_svg_url(name: str, constyear: int | None = None):
     """URL des gerenderten Kennzeichen-SVG oder None (→ SVG-Replike).
 
@@ -485,8 +503,10 @@ def plate_svg_url(name: str, constyear: int | None = None):
 
     Defaults ohne Override (Auftrag 27.12.): Siegel-Bundesland wird aus
     dem Unterscheidungszeichen abgeleitet (z. B. EN -> NRW), HU-Plakette
-    ist standardmaessig aktiv; fehlt ein Pruef-Jahr, dient das Baujahr
-    (constyear aus getconfig.json) als Grundlage.
+    ist standardmaessig aktiv; das Pruef-Jahr folgt der HU-Frist (erst
+    +3 Jahre, dann alle 2 Jahre — siehe _next_hu_year), der Monat der
+    Plakette Faellt auf 12 zurueck (im API nicht enthalten; per Stift-
+    Override einstellbar).
     """
     parts = _plate_parts(name)
     if not parts:
@@ -503,7 +523,7 @@ def plate_svg_url(name: str, constyear: int | None = None):
         city=str(ov.get("city") or ""),
         show_emblem=bool(ov.get("show_emblem", True)),
         show_inspection=bool(ov.get("show_inspection", True)),
-        inspection_year=int(ov.get("inspection_year") or constyear or 2026),
+        inspection_year=int(ov.get("inspection_year") or _next_hu_year(constyear) or 2026),
         inspection_month=int(ov.get("inspection_month") or 12),
     )
     try:
