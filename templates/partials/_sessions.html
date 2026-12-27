@@ -216,20 +216,38 @@
                                 </div>
                             </form>
 
-                            <!-- Ladedauer (Minuten oder H:MM; rein lokale Korrektur) -->
+                            <!-- Ladedauer (Minuten, H:MM oder H:MM:SS; rein lokale Korrektur) -->
                             <form method="post" action="{{ url_for('set_duration', session_id=session.id) }}"
                                   data-ajax class="row g-2 mb-2">
                                 <div class="col-8">
                                     <input type="text" class="form-control form-control-sm"
                                            name="duration"
                                            value="{{ session.duration_minutes|round|int if session.duration_minutes else '' }}"
-                                           placeholder="Ladedauer (Min. oder H:MM)"
-                                           title="Ladedauer dieser Session — z. B. 95 oder 1:35">
+                                           placeholder="Ladedauer (Min., H:MM, H:MM:SS)"
+                                           title="Ladedauer dieser Session — z. B. 95, 1:35 oder 1:35:20">
                                 </div>
                                 <div class="col-4">
                                     <button type="submit" class="btn btn-sm btn-outline-secondary w-100"
                                             title="Ladedauer für die Session setzen">
                                         <i class="bi bi-clock-history"></i> Dauer
+                                    </button>
+                                </div>
+                            </form>
+
+                            <!-- Startzeit (HH:MM oder HH:MM:SS; Datum bleibt; rein lokale Korrektur) -->
+                            <form method="post" action="{{ url_for('set_start_time', session_id=session.id) }}"
+                                  data-ajax class="row g-2 mb-2">
+                                <div class="col-8">
+                                    <input type="text" class="form-control form-control-sm"
+                                           name="time"
+                                           value="{{ (session.start_time or '')[11:19] }}"
+                                           placeholder="Startzeit (HH:MM oder HH:MM:SS)"
+                                           title="Startzeit dieser Session — z. B. 14:35 oder 14:35:20; das Datum bleibt erhalten">
+                                </div>
+                                <div class="col-4">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary w-100"
+                                            title="Startzeit für die Session setzen">
+                                        <i class="bi bi-clock"></i> Zeit
                                     </button>
                                 </div>
                             </form>
