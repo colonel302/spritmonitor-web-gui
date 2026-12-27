@@ -50,6 +50,7 @@ Die GUI ist dann unter `http://<server-ip>:8091` erreichbar (oder über deinen N
 | `CONNECTOR_URL` | Adresse des HA-Hosts, auf dem das Add-on „Spritmonitor Connector" mit HTTP-API (Port 8091) läuft | Nur wenn die GUI auf einem **anderen** Rechner läuft als HA. Standard `host.docker.internal` funktioniert nur auf demselben Host — dann bitte die echte IP eintragen, z. B. `http://192.168.1.50:8091` |
 | `CONNECTOR_TOKEN` | API-Token des Connectors | Nur wenn im Add-on ein `api_token` gesetzt wurde |
 | `PORT` | Port, auf dem die Web-GUI lauscht | Standard 8091 |
+| `INGEST_TOKEN` | Token fuer den Push-Archiv-Endpoint `/api/ingest/sessions`; wird als `gui_push_token` im HA-Add-on eingetragen | Nur wenn du das Archiv nutzt (empfohlen). Token selbst erzeugen (z. B. `openssl rand -hex 24`) und in die compose-Datei unter `environment:` die Zeile `- INGEST_TOKEN=${INGEST_TOKEN:-}` ergaenzen — sonst erreicht der Wert den Container nicht |
 
 ### 3. Reverse-Proxy (optional)
 
@@ -82,6 +83,15 @@ location /spritmonitor {
 ### Historischen Sync starten
 - Zeitraum angeben (Start/Ende)
 - Der Connector rekonstruiert Ladesessions aus der HA-History und lädt sie hoch
+
+### Archiv / Fallback (seit 26.12.6)
+- Sind im HA-Add-on `gui_push_url` + `gui_push_token` gesetzt, pusht der
+  Connector jede Session an die GUI; die GUI archiviert sie in SQLite
+  (`/data/gui.db`, im benannten Volume — ueberlebt Container-Rebuilds).
+- Ist der Connector leer oder nicht erreichbar (z. B. nach einer
+  Add-on-Deinstallation), zeigt die GUI die archivierten Sessions mit einem
+  Hinweis-Banner. Token-Erzeugung und Einrichtung: `.env.example` sowie die
+  Sektion „Web-GUI-Archiv" in der DOCS.md des Connector-Repos.
 
 ## Sicherheit
 
