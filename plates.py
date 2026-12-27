@@ -40,6 +40,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
+from county_states import COUNTY_TO_STATE
+
 ROOT = Path(__file__).parent
 COA_DIR = ROOT / "assets" / "coa" / "de"
 
@@ -84,7 +86,7 @@ def _text_paths(font: str, text: str, x: float, baseline: float, cap_mm: float,
                 f'scale({sx:.5f} {-s:.5f})" d="{gl["path"]}"/>'
             )
         cur += float(gl["advance"] if gl else 300) * sx
-    return "".join(out)
+    return f'<g fill="{fill}">{"".join(out)}</g>'
 
 
 def _arc_text(font: str, text: str, cx: float, cy: float, r: float,
@@ -182,8 +184,13 @@ CORNER_R = 6.0                      # leicht abgerundete Ecken (Auftrag 26.12.)
 
 EU_BLUE, STAR_GOLD = "#003399", "#FFCC00"
 SEAL_BG, SEAL_RING = "#e8e8e8", "#333333"
-HU_YEAR_COLORS = ("#FF5F00", "#0066B3", "#FFCC00",
-                  "#8B4513", "#FF69B4", "#009640")  # Zyklus ab 2025
+# Sechsjahres-Zyklus der Pruefplakette (StVZO Anlage IX Nr. 1), ab 2025:
+# orange (RAL 2000), blau (RAL 5015), gelb (RAL 1012), braun (RAL 8004),
+# rosa (RAL 3015), gruen (RAL 6018). Hexnaeherung oeffentlicher RAL-
+# Tabellen (z. B. pantoneconverter.com/ral-to-hex); Quellen der Jahres-
+# farben: tintendienst/kennzeichendienst + TUEV-Nord-Farbtabelle.
+HU_YEAR_COLORS = ("#DA6E00", "#007CB0", "#DDAF27",
+                  "#8F4E35", "#E1A6AD", "#48A43F")
 
 # Bundeslaender: Code -> (Wappen-Datei, Name); Siegelbogen oben bekommt .upper()
 GERMAN_STATES = {
@@ -204,6 +211,17 @@ GERMAN_STATES = {
     "SH": ("schleswig-holstein", "Schleswig-Holstein"),
     "TH": ("thueringen", "Thüringen"),
 }
+
+
+def county_state(code: str) -> Optional[str]:
+    """Bundesland-Code (Key von GERMAN_STATES) fuer ein Unterscheidungs-
+    zeichen, z. B. 'EN' -> 'NW' (Ennepe-Ruhr-Kreis liegt in NRW).
+
+    Datenquelle: county_states.py (Liste der Kfz-Kennzeichen in
+    Deutschland, Stand 12/2023). Unbekannte Codes -> None; dann wird
+    kein Siegel gezeichnet (Frueher-Verhalten).
+    """
+    return COUNTY_TO_STATE.get((code or "").strip().upper())
 
 
 @dataclass

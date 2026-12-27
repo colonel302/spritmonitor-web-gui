@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Anmeldung — Spritmonitor Connector</title>
+    <title>Anmeldung — Spritmonitor Web-GUI</title>
     <link href="{{ url_for('static', filename='vendor/css/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/theme.css') }}" rel="stylesheet">
 </head>
 <body class="d-flex align-items-center justify-content-center" style="min-height:100vh">
     <div class="card panel p-4" style="max-width:360px;width:100%">
-        <h1 class="h5 mb-3 text-center">⚡ Spritmonitor Connector</h1>
+        <h1 class="h5 mb-3 text-center">⚡ Spritmonitor Web-GUI</h1>
         {% with messages = get_flashed_messages(with_categories=true) %}
           {% for category, message in messages %}
             <div class="alert alert-{{ 'danger' if category == 'error' else category }} py-1 small">{{ message }}</div>

@@ -477,11 +477,16 @@ def _save_plate_overrides(data: dict) -> None:
     os.replace(tmp, PLATE_OVERRIDES_PATH)
 
 
-def plate_svg_url(name: str):
+def plate_svg_url(name: str, constyear: int | None = None):
     """URL des gerenderten Kennzeichen-SVG oder None (→ SVG-Replike).
 
     Rendering ist reines Python (plates.py) und schnell; das SVG liegt
     im Speicher-Cache, solange der Prozess laeuft.
+
+    Defaults ohne Override (Auftrag 27.12.): Siegel-Bundesland wird aus
+    dem Unterscheidungszeichen abgeleitet (z. B. EN -> NRW), HU-Plakette
+    ist standardmaessig aktiv; fehlt ein Pruef-Jahr, dient das Baujahr
+    (constyear aus getconfig.json) als Grundlage.
     """
     parts = _plate_parts(name)
     if not parts:
@@ -489,15 +494,17 @@ def plate_svg_url(name: str):
     key0 = (name or "").strip().upper()
     ov = _load_plate_overrides().get(key0, {})
     region = ov.get("region") if ov.get("region") in plates.GERMAN_STATES else None
+    if not region:
+        region = plates.county_state(parts["code"])
     cfg = plates.PlateConfig(
         code=parts["code"], letters=parts["letters"],
         numbers=parts["numbers"], suffix=parts["suffix"],
         region=region,
         city=str(ov.get("city") or ""),
         show_emblem=bool(ov.get("show_emblem", True)),
-        show_inspection=bool(ov.get("show_inspection", False)),
-        inspection_year=int(ov.get("inspection_year") or 2026),
-        inspection_month=int(ov.get("inspection_month") or 1),
+        show_inspection=bool(ov.get("show_inspection", True)),
+        inspection_year=int(ov.get("inspection_year") or constyear or 2026),
+        inspection_month=int(ov.get("inspection_month") or 12),
     )
     try:
         svg = plates.render_plate(cfg)
@@ -647,7 +654,9 @@ def _index_context():
         km_per_charge=compute_km_per_charge(sessions),
         metrics=metrics, metrics_years=metrics_years,
         co2_factor=co2_factor,
-        plate_svg_url=plate_svg_url(vehicle.get("name", "")),
+        plate_svg_url=plate_svg_url(
+            vehicle.get("name", ""),
+            int((vehicle.get("config") or {}).get("constyear") or 0) or None),
         plate_states=plates.GERMAN_STATES,
         plate_overrides=_load_plate_overrides().get(
             (vehicle.get("name") or "").strip().upper(), {}),
