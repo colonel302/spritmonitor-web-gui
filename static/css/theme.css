@@ -66,19 +66,21 @@
             border-radius: var(--card-radius);
             box-shadow: var(--glass-shadow);
         }
-        /* KPI-Karten: 4 feste Zeilen — Dropdown, Symbol, Wert, Untertitel
-           auf identischer Hoehe ueber alle Karten (Grid) */
+        /* KPI-Karten: Symbol, Wert, Bezeichnung mit GLEICHEN Abstaenden
+           (flex column + gap; keine festen Slot-Hoehen mehr — die 46px-
+           Chips ragten sonst aus den 30px-Zeilen und wirkten gequetscht;
+           Auftrag 27.12.). Karten bleiben via .kpi-row gleich hoch. */
         .kpi-card {
             text-align: center; padding: 1rem .75rem;
-            display: grid;
-            grid-template-rows: 36px 30px 48px 22px;
-            row-gap: .4rem; align-items: center; justify-items: center;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: .55rem;
             min-height: 150px;
         }
-        .kpi-slot-top { width: 100%; display: flex; justify-content: center; align-items: center; height: 36px; }
-        .kpi-slot-icon { font-size: 1.4rem; opacity: .85; line-height: 1; display: flex; align-items: center; justify-content: center; height: 30px; }
-        .kpi-slot-value { font-size: 1.7rem; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; height: 48px; }
-        .kpi-slot-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .6; display: flex; align-items: center; justify-content: center; height: 22px; }
+        .kpi-slot-top { width: 100%; display: flex; justify-content: center; align-items: center; }
+        .kpi-slot-icon { font-size: 1.4rem; opacity: .85; line-height: 1; display: flex; align-items: center; justify-content: center; }
+        .kpi-slot-value { font-size: 1.7rem; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; }
+        .kpi-slot-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .6; display: flex; align-items: center; justify-content: center; }
         /* Session-Cards (Glas) */
         .session-card {
             border-radius: var(--card-radius);
@@ -236,11 +238,12 @@
 /* EU-Kennzeichen (eigene Umsetzung, Look gem. Spritmonitor.de):
    scharfe Ecken, 2 px schwarzer Rand, weisse Flaeche, blauer Streifen
    mit gelbem Sternchen-Ring und D — flach wie im Original */
+/* Kennzeichen skaliert auf die volle Spaltenbreite = Breite des
+   Profilbilds (Auftrag 27.12.); Hoehe folgt dem SVG-Aspektverhaeltnis */
 .smplate-img {
-    height: 22px;
-    width: auto;
-    display: inline-block;
-    vertical-align: middle;
+    width: 100%;
+    height: auto;
+    display: block;
 }
 .smplate {
     display: inline-flex;
@@ -471,7 +474,8 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 [data-bs-theme="light"] .vehicle-metrics .vm-orange .vm-value { color: #c2410c; }
 
 /* Stift-Button am Fahrzeugfoto (Auftrag 25.12.) */
-.vehicle-photo-wrap { position: relative; display: inline-block; max-width: 100%; }
+/* Breite wie das Kennzeichen: beide fuellen die Spalte (Auftrag 27.12.) */
+.vehicle-photo-wrap { position: relative; display: block; width: 100%; }
 .vehicle-photo-edit {
   position: absolute; right: .5rem; bottom: .5rem; z-index: 2;
   width: 2rem; height: 2rem; border-radius: 50%;
@@ -485,7 +489,7 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 
 /* Stift-Button + Override-Formular am Kennzeichen (Auftrag 26.12.):
    Gleiche Look-Sprache wie der Foto-Stift, Formular als kompaktes Panel */
-.plate-wrap { position: relative; display: inline-block; z-index: 5; }
+.plate-wrap { position: relative; display: block; width: 100%; z-index: 5; }
 .plate-edit {
   position: absolute; right: -.75rem; top: -.75rem; z-index: 2;
   width: 1.5rem; height: 1.5rem; border-radius: 50%;
@@ -499,7 +503,11 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 /* Stift-Symbole (Foto + Kennzeichen) erst bei Mouseover/Fokus sichtbar
    (Auftrag 27.12.); auf Touch-Geraeten ohne Hover immer sichtbar,
    Formulareingabe bleibt per Tastatur (focus-within) erreichbar. */
-.vehicle-photo-edit, .plate-edit {
+/* Specificity: .vehicle-header a { opacity: .92 } (Link-Lesbarkeit) ist
+   staerker als .vehicle-photo-edit — der Foto-Stift bleibt sonst immer
+   sichtbar (Auftrag 27.12.). Darum hier ueber .vehicle-header scopen. */
+.vehicle-header .vehicle-photo-edit,
+.plate-edit {
   opacity: 0; transition: opacity .15s ease, background .15s ease;
 }
 .vehicle-photo-wrap:hover .vehicle-photo-edit,
@@ -509,7 +517,8 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 .plate-wrap:has(.plate-edit-form:not(.d-none)) .plate-edit,
 .vehicle-photo-edit:focus, .plate-edit:focus { opacity: 1; }
 @media (hover: none) {
-  .vehicle-photo-edit, .plate-edit { opacity: 1; }
+  .vehicle-header .vehicle-photo-edit,
+  .plate-edit { opacity: 1; }
 }
 .plate-edit-form {
   position: absolute; z-index: 3; right: 0; top: 1.75rem;
