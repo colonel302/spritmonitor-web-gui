@@ -5,8 +5,8 @@
 <div class="d-flex flex-wrap align-items-center gap-2 actions-toolbar">
     <form method="post" action="{{ url_for('import_last') }}" class="m-0">
         <button type="submit" class="btn btn-sm btn-outline-primary"
-                title="Liest die letzte Ladung aus der HA-History (7 Tage) und nimmt sie in die Liste auf — ohne Upload zu Spritmonitor; vorhandene 18:00-Sessions werden auf echte HA-Zeiten nachgezogen">
-            <i class="bi bi-download"></i> Letzte Ladung importieren (7 Tage)
+                title="Liest die letzte Ladung aus der HA-History (90 Tage, mit Statistics-Fallback) und nimmt sie in die Liste auf — ohne Upload zu Spritmonitor; vorhandene 18:00-Sessions werden auf echte HA-Zeiten nachgezogen">
+            <i class="bi bi-download"></i> Letzte Ladung importieren (90 Tage)
         </button>
     </form>
     <form method="post" action="{{ url_for('import_sm') }}" class="m-0">
