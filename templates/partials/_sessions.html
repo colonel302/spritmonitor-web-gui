@@ -4,7 +4,7 @@
                 <i class="bi bi-battery-charging"></i> Ladesessions
                 <span class="badge text-bg-secondary ms-1">{{ sessions|length }}</span>
                 <span class="src-legend text-body-secondary ms-2"
-                      title="Farbpunkte an den Werten zeigen die Herkunft: cyan = aus der HA-Historie/Messung, gruen = von Spritmonitor, bernstein = manuell gesetzt, grau = berechnet">
+                      title="Farbpunkte an den Werten zeigen die Quelle (Prioritaet HA > manuell > SM): cyan = Fahrzeug-/HA-Daten, bernstein = manuell gesetzt, gruen = Spritmonitor (nur fuer fehlende Werte), grau = berechnet">
                     <span class="src-dot src-ha"></span>HA
                     <span class="src-dot src-sm ms-2"></span>Spritmonitor
                     <span class="src-dot src-manual ms-2"></span>manuell
@@ -37,7 +37,10 @@
                 <div class="card session-card {% if session.charge_type == 'ac' %}fx-box-green{% elif session.charge_type == 'dc' %}fx-box-orange{% else %}fx-box-blue{% endif %}">
                     <div class="card-body d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-start mb-2">
-                            <h6 class="card-title mb-0 fw-bold">{{ to_local(session.start_time) }}{% if session.start_time_manual %}<span class="src-dot src-manual" title="Startzeit manuell gesetzt"></span>{% elif session.start_time_synced %}<span class="src-dot src-ha" title="Startzeit aus der HA-Historie"></span>{% endif %}</h6>
+                            <div>
+                                <h6 class="card-title mb-0 fw-bold"><i class="bi bi-play-circle" title="Start"></i> {{ hhmm(session.start_time) }}{% if session.start_soc is not none %} <span class="soc-start text-body-secondary fw-normal">({{ de(session.start_soc, 1) }} %)</span>{% if session.soc_manual %}<span class="src-dot src-manual" title="Start-SOC manuell gesetzt"></span>{% elif session.soc_from_ha %}<span class="src-dot src-ha" title="Start-SOC aus der HA-Historie"></span>{% endif %}{% endif %}{% if session.start_time_manual %}<span class="src-dot src-manual" title="Startzeit manuell gesetzt"></span>{% elif session.start_time_synced %}<span class="src-dot src-ha" title="Startzeit aus der HA-Historie"></span>{% endif %}{% if session.end_time %} – <i class="bi bi-flag" title="Ende"></i> {{ hhmm(session.end_time) }}{% if session.end_time_from_ha %}<span class="src-dot src-ha" title="Endzeit aus der HA-Historie"></span>{% else %}<span class="src-dot src-calc" title="Endzeit = Start + Dauer (berechnet)"></span>{% endif %}{% if session.end_soc is not none %} <span class="soc-end text-body-secondary fw-normal">({{ de(session.end_soc, 1) }} %)</span>{% if session.soc_manual %}<span class="src-dot src-manual" title="End-SOC manuell gesetzt"></span>{% elif session.soc_from_ha %}<span class="src-dot src-ha" title="End-SOC aus der HA-Historie"></span>{% elif (session.sm_src or {}).get('soc') %}<span class="src-dot src-sm" title="Ziel-SOC von Spritmonitor"></span>{% endif %}{% endif %}{% endif %}</h6>
+                                <div class="small text-body-secondary"><i class="bi bi-calendar3"></i> {{ dmy(session.start_time) }}{% if session.end_time and dmy(session.end_time) != dmy(session.start_time) %} – {{ dmy(session.end_time) }}{% endif %}</div>
+                            </div>
                             <div class="d-flex align-items-center gap-1">
                                 <span class="badge badge-{{ session.status }}">{{ {'pending': 'nicht gesendet', 'cost_set': 'nicht gesendet', 'uploaded': 'uploaded', 'changed': 'geaendert', 'missing': 'fehlende Daten', 'error': 'Fehler'}.get(session.status, session.status) }}</span>
                                 <button type="button" class="btn btn-sm btn-outline-secondary btn-edit py-0 px-1"
@@ -49,17 +52,17 @@
 
                         <div class="d-flex text-center my-3 session-metrics">
                             <div class="flex-fill">
-                                <div class="metric-value">{{ de(session.kwh, 1) }}{% if session.kwh_manual %}<span class="src-dot src-manual" title="kWh manuell uebernommen (Rechnung)"></span>{% elif (session.sm_src or {}).get('kwh') %}<span class="src-dot src-sm" title="kWh von Spritmonitor importiert"></span>{% elif session.measured %}<span class="src-dot src-ha" title="kWh aus der HA-Messung"></span>{% elif session.soc_from_ha %}<span class="src-dot src-ha" title="kWh aus der SOC-Differenz (HA-Historie)"></span>{% endif %}</div>
+                                <div class="metric-value">{{ de(session.kwh, 1) }}{% if session.measured %}<span class="src-dot src-ha" title="kWh aus der HA-Messung"></span>{% elif session.kwh_manual %}<span class="src-dot src-manual" title="kWh manuell uebernommen (Rechnung)"></span>{% elif session.soc_from_ha %}<span class="src-dot src-ha" title="kWh aus der SOC-Differenz (HA-Historie)"></span>{% elif (session.sm_src or {}).get('kwh') %}<span class="src-dot src-sm" title="kWh von Spritmonitor importiert"></span>{% endif %}</div>
                                 <div class="metric-label text-body-secondary">kWh</div>
                             </div>
                             <div class="flex-fill">
                                 {% set d = dur_parts(session.duration_minutes) %}
-                                <div class="metric-value">{{ d.main }}{% if session.duration_manual %}<span class="src-dot src-manual" title="Dauer manuell gesetzt"></span>{% elif (session.sm_src or {}).get('dur') %}<span class="src-dot src-sm" title="Dauer von Spritmonitor (API)"></span>{% endif %}</div>
+                                <div class="metric-value">{{ d.main }}{% if session.dur_from_ha %}<span class="src-dot src-ha" title="Dauer aus dem HA-Power-Fenster"></span>{% elif session.duration_manual %}<span class="src-dot src-manual" title="Dauer manuell gesetzt"></span>{% elif (session.sm_src or {}).get('dur') %}<span class="src-dot src-sm" title="Dauer von Spritmonitor (API)"></span>{% endif %}</div>
                                 <div class="metric-label text-body-secondary">{{ ('(' ~ d.secs ~ ')') if d.secs else 'Dauer' }}</div>
                             </div>
                             <div class="flex-fill">
                                 {% set avg_kw = session.avg_power_kw or ((session.kwh / (session.duration_minutes / 60)) if (session.kwh and session.duration_minutes) else 0) %}
-                                <div class="metric-value">{{ de(avg_kw, 1) }}{% if (session.sm_src or {}).get('power') %}<span class="src-dot src-sm" title="Leistung von Spritmonitor (API)"></span>{% elif session.power_from_ha %}<span class="src-dot src-ha" title="Leistung aus der HA-Messung"></span>{% else %}<span class="src-dot src-calc" title="berechnet aus kWh und Dauer"></span>{% endif %}</div>
+                                <div class="metric-value">{{ de(avg_kw, 1) }}{% if session.power_from_ha %}<span class="src-dot src-ha" title="Leistung aus der HA-Messung"></span>{% elif (session.sm_src or {}).get('power') %}<span class="src-dot src-sm" title="Leistung von Spritmonitor (API)"></span>{% else %}<span class="src-dot src-calc" title="berechnet aus kWh und Dauer"></span>{% endif %}</div>
                                 <div class="metric-label text-body-secondary">Ø kW</div>
                             </div>
                         </div>
@@ -98,15 +101,13 @@
                         <!-- Zeile 4: SOC + Ladetyp, rechts daeneben km -->
                         <p class="small text-body-secondary mb-2 d-flex justify-content-between align-items-center gap-2">
                             <span class="d-inline-flex align-items-center gap-1">
-                                <i class="bi bi-battery-half"></i>
-                                SOC: <span class="soc-start">{% if session.start_soc is not none %}{{ de(session.start_soc, 1) }}%{% else %}–{% endif %}{% if session.soc_manual %}<span class="src-dot src-manual" title="SOC manuell gesetzt"></span>{% elif session.soc_from_ha %}<span class="src-dot src-ha" title="SOC aus der HA-Historie"></span>{% endif %}</span> → <span class="soc-end">{% if session.end_soc is not none %}{{ de(session.end_soc, 1) }}%{% else %}–{% endif %}{% if session.soc_manual %}<span class="src-dot src-manual" title="SOC manuell gesetzt"></span>{% elif session.soc_from_ha %}<span class="src-dot src-ha" title="SOC aus der HA-Historie"></span>{% elif (session.sm_src or {}).get('soc') %}<span class="src-dot src-sm" title="Ziel-SOC von Spritmonitor"></span>{% endif %}</span>
                                 {% if session.charge_type %}
                                 <span class="badge type-badge {% if session.charge_type == 'dc' %}text-bg-warning{% else %}text-bg-success{% endif %}" title="Ladetyp{% if session.charge_type_manual %} (manuell gesetzt){% endif %} — Farbschema: gruen = AC, orange = DC">{{ session.charge_type|upper }}{% if session.charge_type_manual %} ✎{% elif session.power_from_ha %}<span class="src-dot src-ha" title="Ladetyp aus der HA-Leistung abgeleitet"></span>{% elif (session.sm_src or {}).get('power') %}<span class="src-dot src-sm" title="Ladetyp von Spritmonitor abgeleitet"></span>{% endif %}</span>
                                 {% endif %}
                             </span>
                             {% if session.start_odometer or session.end_odometer %}
                             <span class="km-wrap text-nowrap"><i class="bi bi-speedometer2"></i>
-                                {{ '%d'|format(session.start_odometer or session.end_odometer) }} km{% if session.odo_manual %}<span class="src-dot src-manual" title="km-Stand manuell gesetzt"></span>{% elif (session.sm_src or {}).get('odo') %}<span class="src-dot src-sm" title="km-Stand von Spritmonitor importiert"></span>{% elif session.odo_from_ha %}<span class="src-dot src-ha" title="km-Stand aus dem HA-Odometer-Sensor"></span>{% endif %}</span>
+                                {{ '%d'|format(session.start_odometer or session.end_odometer) }} km{% if session.odo_from_ha %}<span class="src-dot src-ha" title="km-Stand aus Fahrzeug-/HA-Daten"></span>{% elif session.odo_manual %}<span class="src-dot src-manual" title="km-Stand manuell gesetzt"></span>{% elif (session.sm_src or {}).get('odo') %}<span class="src-dot src-sm" title="km-Stand von Spritmonitor importiert"></span>{% endif %}</span>
                             {% endif %}
                         </p>
 
