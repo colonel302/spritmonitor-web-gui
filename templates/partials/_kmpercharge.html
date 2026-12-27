@@ -12,9 +12,10 @@
                 </select>
             </div>
             <div class="row g-2 mb-2 text-center">
-                <div class="col-4 km-stat"><div class="v">{{ km_per_charge.total }}</div><div class="l">km gesamt</div></div>
-                <div class="col-4 km-stat"><div class="v">{{ km_per_charge.avg }}</div><div class="l">Ø km pro Ladung</div></div>
-                <div class="col-4 km-stat"><div class="v" id="kmChargeYearVal">–</div><div class="l" id="kmChargeYearLabel">Jahr</div></div>
+                <div class="col-6 col-lg-3 km-stat"><div class="v">{{ km_per_charge.total }}</div><div class="l">km gesamt</div></div>
+                <div class="col-6 col-lg-3 km-stat"><div class="v">{{ km_per_charge.avg }}</div><div class="l">Ø km pro Ladung</div></div>
+                <div class="col-6 col-lg-3 km-stat"><div class="v">{{ km_per_charge.avg_full }}</div><div class="l">Ø km je volle Ladung</div></div>
+                <div class="col-6 col-lg-3 km-stat"><div class="v" id="kmChargeYearVal">–</div><div class="l" id="kmChargeYearLabel">Jahr</div></div>
             </div>
             <div style="height:160px;position:relative"><canvas id="kmChargeChart"></canvas></div>
         </div>
