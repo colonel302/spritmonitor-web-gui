@@ -937,9 +937,9 @@ def station_logo(name: str) -> str:
 
 @app.route("/session/<session_id>/duration", methods=["POST"])
 def set_duration(session_id):
-    """Setzt die Ladedauer fuer eine Session (Minuten oder H:MM).
-    Rein lokale Korrektur; wird nur beim Upload als charging_duration
-    an Spritmonitor gesendet."""
+    """Setzt die Ladedauer fuer eine Session (Minuten, H:MM oder
+    H:MM:SS). Rein lokale Korrektur; wird nur beim Upload als
+    charging_duration (Minuten) an Spritmonitor gesendet."""
     dur = request.form.get("duration", "")
 
     outcome = send_command_and_wait({
@@ -952,6 +952,27 @@ def set_duration(session_id):
         return jsonify(outcome)
     if outcome.get("status") == "ok":
         flash(f"Ladedauer für Session {session_id} gesetzt", "success")
+    else:
+        flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
+    return redirect(url_for("index"))
+
+
+@app.route("/session/<session_id>/start_time", methods=["POST"])
+def set_start_time(session_id):
+    """Setzt die Startzeit einer Session (HH:MM oder HH:MM:SS; der
+    Datums-Teil bleibt). Rein lokale Korrektur wie die Ladedauer."""
+    t = request.form.get("time", "")
+
+    outcome = send_command_and_wait({
+        "action": "set_start_time",
+        "session_id": session_id,
+        "time": t,
+    })
+
+    if wants_json():
+        return jsonify(outcome)
+    if outcome.get("status") == "ok":
+        flash(f"Startzeit für Session {session_id} gesetzt", "success")
     else:
         flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
     return redirect(url_for("index"))
