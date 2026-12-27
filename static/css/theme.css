@@ -503,10 +503,12 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 /* Stift-Symbole (Foto + Kennzeichen) erst bei Mouseover/Fokus sichtbar
    (Auftrag 27.12.); auf Touch-Geraeten ohne Hover immer sichtbar,
    Formulareingabe bleibt per Tastatur (focus-within) erreichbar. */
-/* Specificity: .vehicle-header a { opacity: .92 } (Link-Lesbarkeit) ist
-   staerker als .vehicle-photo-edit — der Foto-Stift bleibt sonst immer
-   sichtbar (Auftrag 27.12.). Darum hier ueber .vehicle-header scopen. */
-.vehicle-header .vehicle-photo-edit,
+/* Specificity: .vehicle-header a:visited { opacity: .92 } (Link-Lesbar-
+   keit) hat (0,2,1) und schlaegt schlichte Klassen-Selektoren — der
+   Foto-Stift bleibt sonst immer sichtbar (Auftrag 27.12.). Darum
+   a.vehicle-photo-edit an spaterer Datei-Position: Gleichstand (0,2,1),
+   nachfolgende Regel gewinnt. */
+.vehicle-header a.vehicle-photo-edit,
 .plate-edit {
   opacity: 0; transition: opacity .15s ease, background .15s ease;
 }
@@ -515,9 +517,9 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 .plate-wrap:hover .plate-edit,
 .plate-wrap:focus-within .plate-edit,
 .plate-wrap:has(.plate-edit-form:not(.d-none)) .plate-edit,
-.vehicle-photo-edit:focus, .plate-edit:focus { opacity: 1; }
+.vehicle-header a.vehicle-photo-edit:focus, .plate-edit:focus { opacity: 1; }
 @media (hover: none) {
-  .vehicle-header .vehicle-photo-edit,
+  .vehicle-header a.vehicle-photo-edit,
   .plate-edit { opacity: 1; }
 }
 .plate-edit-form {
