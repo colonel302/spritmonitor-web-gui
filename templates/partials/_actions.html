@@ -1,0 +1,25 @@
+{# Datenaustausch-Werkzeuge — eine gemeinsame Leiste (GUI 26.12.13):
+   Import-Aktionen (holen) als Outline-Buttons links, Export-Aktion
+   (senden) als gefuellter Button rechts, dazwischen Trennstrich.
+   Uniforme Farbe pro Richtung statt blau/bernstein/cyan-Mix. #}
+<div class="d-flex flex-wrap align-items-center gap-2 actions-toolbar">
+    <form method="post" action="{{ url_for('import_last') }}" class="m-0">
+        <button type="submit" class="btn btn-sm btn-outline-primary"
+                title="Liest die letzte Ladung aus der HA-History (7 Tage) und nimmt sie in die Liste auf — ohne Upload zu Spritmonitor; vorhandene 18:00-Sessions werden auf echte HA-Zeiten nachgezogen">
+            <i class="bi bi-download"></i> Letzte Ladung importieren (7 Tage)
+        </button>
+    </form>
+    <form method="post" action="{{ url_for('import_sm') }}" class="m-0">
+        <button type="submit" class="btn btn-sm btn-outline-primary"
+                title="Holt alle Ladeeinträge von Spritmonitor und nimmt sie in die Liste auf — für ältere Ladevorgänge jenseits der HA-Historie; vorhandene 18:00-Sessions werden auf echte HA-Zeiten nachgezogen">
+            <i class="bi bi-cloud-download"></i> Ladehistorie von Spritmonitor laden
+        </button>
+    </form>
+    {% if sessions %}
+    <span class="vr mx-1" aria-hidden="true"></span>
+    <button type="button" class="btn btn-sm btn-primary" id="uploadAllBtn"
+            title="Alle Karten mit ausgefuellten Werten (kWh und Preis) zu Spritmonitor uebertragen — Karten ohne Priceeingabe werden uebersprungen">
+        <i class="bi bi-cloud-upload"></i> Alle zu Spritmonitor
+    </button>
+    {% endif %}
+</div>
