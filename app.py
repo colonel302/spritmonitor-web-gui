@@ -1110,7 +1110,9 @@ def delete_session(session_id):
 def import_last():
     """Holt die letzte(n) Ladung aus der HA-History in die GUIliste
     (ohne Upload zu Spritmonitor)."""
-    days = request.form.get("days", "7")
+    # 90 Tage: mit dem Statistics-Fallback (Connector 26.12.10+) sind auch
+    # aeltere Tage mit echten Zeiten/SOC fuellbar
+    days = request.form.get("days", "90")
 
     result = api_request("/command", method="POST", payload={
         "action": "import_last",
@@ -1249,8 +1251,8 @@ def api_ingest_sessions():
     sessions = data.get("sessions")
     if not isinstance(sessions, list):
         abort(400)
-    stored = store.upsert_sessions(sessions[:500])
-    return jsonify(ok=True, stored=stored)
+    stored, removed = store.upsert_sessions(sessions[:500])
+    return jsonify(ok=True, stored=stored, removed=removed)
 
 
 @app.route("/settings/password", methods=["POST"])

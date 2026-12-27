@@ -20,13 +20,30 @@ import os
 import secrets
 import sqlite3
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 DATA_DIR = os.environ.get("DATA_DIR", "").strip() or os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(DATA_DIR, "gui.db")
 
 # Gleiche Prioritaets-Kette wie im Connector (main.py _STATUS_PRIORITY)
 _STATUS_PRIORITY = {"uploaded": 3, "cost_set": 2, "changed": 2, "pending": 1, "error": 0}
+
+
+def _parse_dt(raw):
+    try:
+        dt = datetime.fromisoformat(str(raw))
+    except ValueError:
+        return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def _overlap(a0, a1, b0, b1, grace_minutes: float = 15.0) -> bool:
+    """Zeitliche Ueberlappung — gleiche Regel wie im Connector
+    (_sessions_overlap), damit beide Seiten dieselben Duplikate sehen."""
+    if None in (a0, a1, b0, b1):
+        return False
+    g = timedelta(minutes=grace_minutes)
+    return a0 - g < b1 and b0 - g < a1
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions (
@@ -127,7 +144,37 @@ def upsert_sessions(sessions: list) -> int:
             }
             con.execute(_UPSERT, row)
             stored += 1
-    return stored
+
+        # Duplikate: der Connector bereinigt seine eigene Liste, das GUI-
+        # Archiv kann aber weiterhin alte Zwilling-Zeilen frueherer
+        # Versionen enthalten (andere id, gleiche Session). Gespeicherte
+        # Zeilen entfernen, die eine frisch aufgenommene Session verdraengt
+        # (niedrigerer Status + zeitliche Ueberlappung).
+        rows = con.execute(
+            "SELECT id, status, start_time, end_time FROM sessions").fetchall()
+        removed = 0
+        for s in sessions:
+            if not isinstance(s, dict):
+                continue
+            sid = str(s.get("id") or "").strip()
+            if not sid:
+                continue
+            prio = _STATUS_PRIORITY.get(str(s.get("status") or "pending"), 0)
+            s0 = _parse_dt(s.get("start_time"))
+            s1 = _parse_dt(s.get("end_time"))
+            for row in rows:
+                rid = str(row["id"])
+                if rid == sid:
+                    continue
+                if _STATUS_PRIORITY.get(str(row["status"]), 0) >= prio:
+                    continue
+                if not _overlap(_parse_dt(row["start_time"]),
+                                _parse_dt(row["end_time"]), s0, s1):
+                    continue
+                con.execute("DELETE FROM sessions WHERE id = ?", (rid,))
+                rows = [r for r in rows if str(r["id"]) != rid]
+                removed += 1
+    return stored, removed
 
 
 def get_sessions() -> list:
