@@ -48,7 +48,7 @@
 
                         <div class="d-flex text-center my-3 session-metrics">
                             <div class="flex-fill">
-                                <div class="metric-value">{{ de(session.kwh, 1) }}{% if session.kwh_manual %}<span class="src-dot src-manual" title="kWh manuell uebernommen (Rechnung)"></span>{% elif (session.sm_src or {}).get('kwh') %}<span class="src-dot src-sm" title="kWh von Spritmonitor importiert"></span>{% elif session.measured %}<span class="src-dot src-ha" title="kWh aus der HA-Messung"></span>{% endif %}</div>
+                                <div class="metric-value">{{ de(session.kwh, 1) }}{% if session.kwh_manual %}<span class="src-dot src-manual" title="kWh manuell uebernommen (Rechnung)"></span>{% elif (session.sm_src or {}).get('kwh') %}<span class="src-dot src-sm" title="kWh von Spritmonitor importiert"></span>{% elif session.measured %}<span class="src-dot src-ha" title="kWh aus der HA-Messung"></span>{% elif session.soc_from_ha %}<span class="src-dot src-ha" title="kWh aus der SOC-Differenz (HA-Historie)"></span>{% endif %}</div>
                                 <div class="metric-label text-body-secondary">kWh</div>
                             </div>
                             <div class="flex-fill">
@@ -105,7 +105,7 @@
                             </span>
                             {% if session.start_odometer or session.end_odometer %}
                             <span class="km-wrap text-nowrap"><i class="bi bi-speedometer2"></i>
-                                {{ '%d'|format(session.start_odometer or session.end_odometer) }} km{% if session.odo_manual %}<span class="src-dot src-manual" title="km-Stand manuell gesetzt"></span>{% elif (session.sm_src or {}).get('odo') %}<span class="src-dot src-sm" title="km-Stand von Spritmonitor importiert"></span>{% endif %}</span>
+                                {{ '%d'|format(session.start_odometer or session.end_odometer) }} km{% if session.odo_manual %}<span class="src-dot src-manual" title="km-Stand manuell gesetzt"></span>{% elif (session.sm_src or {}).get('odo') %}<span class="src-dot src-sm" title="km-Stand von Spritmonitor importiert"></span>{% elif session.odo_from_ha %}<span class="src-dot src-ha" title="km-Stand aus dem HA-Odometer-Sensor"></span>{% endif %}</span>
                             {% endif %}
                         </p>
 
