@@ -592,3 +592,8 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 .session-times .t-sep { color: var(--bs-secondary-color); }
 /* Kachel anklickbar fuer Bearbeiten-Symbol (Auftrag 27.12.) */
 .session-card { cursor: pointer; }
+/* 4. Metrik (km): auf schmalen Kacheln 2x2 umbrechen */
+@media (max-width: 575.98px) {
+  .session-metrics { flex-wrap: wrap; }
+  .session-metrics > .flex-fill { min-width: 45%; }
+}

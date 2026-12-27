@@ -187,6 +187,10 @@
                 const section = item && item.querySelector('.edit-section');
                 if (!section) return;
                 const hidden = section.classList.toggle('d-none');
+                // Loeschen-Button haengt explizit am Bearbeiten-Modus:
+                // nur sichtbar, solange der Stift aktiv ist (26.12.10)
+                const del = item.querySelector('.delete-box');
+                if (del) del.classList.toggle('d-none', hidden);
                 btn.setAttribute('aria-expanded', String(!hidden));
                 btn.innerHTML = hidden ? '<i class="bi bi-pencil"></i>' : '<i class="bi bi-x-lg"></i>';
                 btn.title = hidden ? 'Werte bearbeiten (Ladetyp, SOC, km)' : 'Schliessen';
@@ -210,6 +214,8 @@
                 if (!btn) return;
                 const nowHidden = btn.classList.toggle('d-none');
                 if (nowHidden) {
+                    const del = item.querySelector('.delete-box');
+                    if (del) del.classList.add('d-none');
                     const section = item.querySelector('.edit-section');
                     if (section && !section.classList.contains('d-none')) {
                         section.classList.add('d-none');

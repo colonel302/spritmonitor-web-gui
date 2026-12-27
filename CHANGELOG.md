@@ -4,11 +4,13 @@ Der Changelog beschreibt immer nur die **aktuellste** Version.
 Die Pre-Release-Historie (26.12.x-alpha) ist archiviert und wird im Repo
 nicht mehr gefuehrt.
 
-## 26.12.9 — Release (27.12.2026)
+## 26.12.10 — Release (27.12.2026)
 
-- **Stift-Symbol versteckt bis Klick auf die Kachel** (Auftrag 27.12.):
-  Bearbeiten-Symbol (und damit der Loeschen-Button im Edit-Bereich)
-  erscheint erst nach Klick auf die Lade-Kachel; Klicks auf
-  Buttons/Forms/Inputs loesen nichts aus; wird das Symbol wieder
-  versteckt, schliesst sich auch der offene Edit-Bereich. Kopfzeile
-  bleibt die zwei-Zeilen-Ansicht aus 26.12.8
+- **Loeschen-Button nur im Bearbeiten-Modus** (Auftrag 27.12.):
+  delete-box ist standardmaessig versteckt und wird explizit nur
+  eingeblendet, solange der Stift (Bearbeiten) aktiv ist; beim
+  Verstecken des Stifts schwindet sie sofort wieder
+- **Verlorene Zeile Aufgeloest:** km-Stand als vierte Metrik ins Grid
+  (kWh · Dauer · Ø kW · km, Quellenpunkte inklusive), AC/DC-Badge
+  rechts in der Anbieter-Zeile neben Ø €/kWh; schmale Kacheln
+  brechen das Metrik-Grid 2x2 umbrechend um
