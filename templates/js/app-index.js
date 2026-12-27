@@ -12,6 +12,20 @@
             input.addEventListener('change', async () => {
                 const f = input.files && input.files[0];
                 if (!f) return;
+                // Fruehe, sichtbare Pruefung (Auftrag 27.12.): Handy-Fotos
+                // sind haeufig HEIC und wurden bisher vom Server still
+                // abgelehnt (Flash-Meldung erst nach Redirect leicht
+                // uebersehen) -> User dachte, das Bild sei uebernommen.
+                if (!/\.(jpe?g|png|webp)$/i.test(f.name || '')) {
+                    alert('Bitte JPG, PNG oder WebP waehlen. Geraetefotos vom Handy sind oft HEIC — bitte vor dem Upload nach JPG konvertieren.');
+                    input.value = '';
+                    return;
+                }
+                if (f.size > 8 * 1024 * 1024) {
+                    alert('Datei ist zu gross (max. 8 MB).');
+                    input.value = '';
+                    return;
+                }
                 const csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
                 const fd = new FormData();
                 fd.append('photo', f);
