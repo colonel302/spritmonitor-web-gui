@@ -562,3 +562,16 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 }
 .plate-edit-form .form-label { font-size: .75rem; }
 .plate-edit-form .form-select, .plate-edit-form .form-control { font-size: .8rem; }
+
+/* Quellen-Markierung an den Werten (dezent):
+   cyan = HA-Historie/Messung, gruen = Spritmonitor-Import,
+   bernstein = manuell gesetzt */
+.src-dot {
+  display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  margin-left: .35em; vertical-align: middle; opacity: .9;
+}
+.src-ha     { background: #4cc9f0; }
+.src-sm     { background: #57cc99; }
+.src-manual { background: #f4a259; }
+.src-legend { font-size: .72rem; white-space: nowrap; }
+.src-legend .src-dot { margin-left: 0; margin-right: .25em; }
