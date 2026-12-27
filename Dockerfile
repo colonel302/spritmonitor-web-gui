@@ -6,6 +6,10 @@
 FROM python:3.12-alpine
 
 ARG BUILD_VERSION=26.12.1
+# Cache-Bust-Schluessel fuer statische Dateien (app.py get_cache_key);
+# wird bei GHCR-Builds aus github.sha befuellt (build-gui.yml)
+ARG GIT_SHA=dev
+ENV GIT_SHA=${GIT_SHA}
 WORKDIR /app
 
 # requirements zuerst (Cache-Ebene)

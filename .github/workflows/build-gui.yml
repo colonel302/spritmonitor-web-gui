@@ -34,6 +34,8 @@ jobs:
         with:
           context: .
           push: true
+          build-args: |
+            GIT_SHA=${{ github.sha }}
           tags: |
             ghcr.io/colonel302/spritmonitor-web-gui:latest
             ghcr.io/colonel302/spritmonitor-web-gui:${{ github.sha }}
