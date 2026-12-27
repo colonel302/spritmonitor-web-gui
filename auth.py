@@ -196,7 +196,10 @@ def init_auth(app) -> None:
     def _guard():
         if not password_set():
             return  # LAN-Modus
-        if request.endpoint in {"auth.login", "static"}:
+        # api_ingest_sessions: Machine-to-Machine vom Connector; Auth
+        # ueber X-Ingest-Token im Endpoint selbst (app.py), deshalb
+        # Login-/CSRF-Guard hier uebersprungen.
+        if request.endpoint in {"auth.login", "static", "api_ingest_sessions"}:
             return
         if not is_logged_in():
             if request.method == "POST":

@@ -14,7 +14,7 @@ WORKDIR /app
 
 # requirements zuerst (Cache-Ebene)
 COPY requirements.txt .
-COPY app.py auth.py plates.py county_states.py ./
+COPY app.py auth.py plates.py county_states.py store.py ./
 # Glyphen-Pfade der FE-Schrift (Build-Zeit aus assets/fonts extrahiert,
 # siehe build_glyphs.py) und die Landeswappen (PD/CC)
 COPY glyphs/ glyphs/
