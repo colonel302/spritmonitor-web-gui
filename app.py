@@ -113,7 +113,11 @@ KM_BASE_DATE = os.environ.get("KM_BASE_DATE", "") or None
 def get_cache_key() -> str:
     """Cache-Bust-Schluessel fuer statische Dateien: git short SHA, damit
     die Version nicht mehr fuer Cache-Busting hochgezaehlt werden muss
-    (Order 25.12.). Ohne .git (z. B. Docker-Build): Fallback auf Version."""
+    (Order 25.12.). Im Docker-Image: ENV GIT_SHA (Build-Zeit aus
+    github.sha, siehe build-gui.yml); ohne beides Fallback auf Version."""
+    sha = str(os.environ.get("GIT_SHA") or "").strip()
+    if sha and sha != "dev":
+        return sha
     try:
         import subprocess
         out = subprocess.run(
