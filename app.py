@@ -30,6 +30,7 @@ from flask import (Flask, render_template, request, redirect, url_for, flash,
 
 import auth as auth_mod
 import plates
+import store
 
 app = Flask(__name__)
 
@@ -599,6 +600,16 @@ def _index_context():
     else:
         sessions = result.get("sessions", [])
 
+    # Fallback auf das persistierte SQLite-Archiv (Auftrag 27.12.): ist
+    # der Connector leer oder nicht erreichbar (z. B. Add-on
+    # deinstalliert), zeigt die GUI die zuletzt gepushten Sessions.
+    sessions_from_archive = False
+    if not sessions:
+        archived = store.get_sessions()
+        if archived:
+            sessions = archived
+            sessions_from_archive = True
+
     # Fahrzeugdaten vom Connector holen (Name/Kennzeichen/Bild)
     vehicle = api_request("/vehicle")
     if "error" in vehicle:
@@ -668,6 +679,7 @@ def _index_context():
 
     return dict(
         sessions=sessions, now=datetime.now(TZ),
+        sessions_from_archive=sessions_from_archive,
         total_kwh=total_kwh, total_cost=total_cost,
         total_sessions=total_sessions,
         to_local=to_local, vehicle=vehicle, years=years,
@@ -1155,6 +1167,25 @@ def settings_photo_delete():
     _remove_vehicle_photos()
     flash("Eigenes Fahrzeugfoto entfernt — wieder Spritmonitor-Bild.", "success")
     return redirect(url_for("settings_page"))
+
+
+@app.route("/api/ingest/sessions", methods=["POST"])
+def api_ingest_sessions():
+    """Push-Endpoint fuer den HA-Connector (Auftrag 27.12.): der
+    Connector meldet hier seine Sessions, die GUI archiviert sie in
+    SQLite (store.py). Auth ueber X-Ingest-Token (Env INGEST_TOKEN oder
+    /data/.ingest_token); ohne gesetzten Token ist der Endpoint aus."""
+    token = store.ingest_token()
+    if not token:
+        abort(404)
+    if request.headers.get("X-Ingest-Token", "") != token:
+        abort(401)
+    data = request.get_json(silent=True) or {}
+    sessions = data.get("sessions")
+    if not isinstance(sessions, list):
+        abort(400)
+    stored = store.upsert_sessions(sessions[:500])
+    return jsonify(ok=True, stored=stored)
 
 
 @app.route("/settings/password", methods=["POST"])

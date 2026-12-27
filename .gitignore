@@ -2,6 +2,8 @@
 .secret_key
 .auth.json
 .env
+.ingest_token
+gui.db
 __pycache__/
 .venv/
 preview/

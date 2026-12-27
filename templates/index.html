@@ -1,6 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Übersicht{% endblock %}
 {% block content %}
+{% if sessions_from_archive %}
+<div class="alert alert-info py-2 px-3 small mb-3" role="status">
+  <i class="bi bi-database"></i>
+  Connector gerade leer oder nicht erreichbar — angezeigt werden die
+  zuletzt archivierten Sessions (lokales SQLite-Archiv).
+</div>
+{% endif %}
 {% include "partials/_vehicle.html" %}
 {% include "partials/_kpi.html" %}
 {% include "partials/_metrics.html" %}
