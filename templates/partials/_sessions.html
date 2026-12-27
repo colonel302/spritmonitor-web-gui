@@ -55,7 +55,7 @@
                             </div>
                             <div class="d-flex align-items-center gap-1">
                                 <span class="badge badge-{{ session.status }}">{{ {'pending': 'nicht gesendet', 'cost_set': 'nicht gesendet', 'uploaded': 'uploaded', 'changed': 'geaendert', 'missing': 'fehlende Daten', 'error': 'Fehler'}.get(session.status, session.status) }}</span>
-                                <button type="button" class="btn btn-sm btn-outline-secondary btn-edit py-0 px-1"
+                                <button type="button" class="btn btn-sm btn-outline-secondary btn-edit py-0 px-1 d-none"
                                         title="Werte bearbeiten (Ladetyp, SOC, km)" aria-expanded="false">
                                     <i class="bi bi-pencil"></i>
                                 </button>
