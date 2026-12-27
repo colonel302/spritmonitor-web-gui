@@ -429,10 +429,13 @@
                     neonBase: chartStatusKeys.map((_, i) => statusPalKey(i)),
                     backgroundColor: statusGradient,
                     hoverBackgroundColor: (ctx) => brighten(PAL[statusPalKey(ctx.dataIndex)].base),
-                    borderWidth: 2,
-                    borderColor: 'transparent',
+                    // Gleichmaessige Trennfuge: statt 'spacing' (wedge-foermig,
+                    // an den Nahtkanten ungleich) ein Border in Panel-Hintergrund-
+                    // farbe — parallel und an jeder Naht identisch breit
+                    borderWidth: 3,
+                    borderColor: '#16202f',
                     borderRadius: 8,
-                    spacing: 3,
+                    spacing: 0,
                     hoverOffset: 8
                 }]
             },
@@ -473,10 +476,11 @@
                     neonBase: ['green', 'orange'],
                     backgroundColor: donutGradient,
                     hoverBackgroundColor: (ctx) => brighten(PAL[ctx.dataIndex === 0 ? 'green' : 'orange'].base),
-                    borderWidth: 2,
-                    borderColor: 'transparent',
+                    // wie statusChart: gleichmaessige Border-Trennfuge statt spacing
+                    borderWidth: 3,
+                    borderColor: '#16202f',
                     borderRadius: 8,
-                    spacing: 3,
+                    spacing: 0,
                     hoverOffset: 8
                 }]
             },
