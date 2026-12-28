@@ -121,7 +121,11 @@
                     data: powerData,
                     borderColor: '#12b386',
                     backgroundColor: 'rgba(18, 179, 134, 0.2)',
-                    tension: 0.3,
+                    // Glatter wie das SOC-Band darueber (Auftrag 28.12.):
+                    // keine Punkt-Marker, sanfte Bezier-Kurve
+                    tension: 0.35,
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
                     yAxisID: 'y',
                     fill: true
                 });
@@ -132,7 +136,9 @@
                     data: socData,
                     borderColor: '#ff7308',
                     backgroundColor: 'rgba(255, 115, 8, 0.1)',
-                    tension: 0.3,
+                    tension: 0.35,
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
                     yAxisID: 'y1'
                 });
             }

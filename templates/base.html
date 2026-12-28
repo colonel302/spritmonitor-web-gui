@@ -11,7 +11,7 @@
     <link href="{{ url_for('static', filename='vendor/css/bootstrap-icons.min.css') }}?v={{ cache_key }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/theme.css') }}?v={{ cache_key }}" rel="stylesheet">
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
     <nav class="navbar navbar-expand glass mb-4">
         <div class="container">
             <span class="navbar-brand mb-0 h1">

@@ -968,7 +968,14 @@ def _index_context():
         custom_photo_rear_url=url_for("vehicle_photo_rear")
         if _vehicle_photo_paths()[1] else None,
         custom_photo_profile_url=url_for("vehicle_photo_profile")
-        if _vehicle_photo_path() else None)
+        if _vehicle_photo_path() else None,
+        # Kanonikal-Flag fuer die Hotspots (Auftrag 28.12. Nachstieg):
+        # hochgeladene CLA-Renderings (auch mit Kennzeichen) behalten
+        # ihre Punkte, echte Fotos bleiben punktetrun.
+        photo_front_canonical=bool(_vehicle_photo_paths()[0])
+        and _photo_canonical("front"),
+        photo_rear_canonical=bool(_vehicle_photo_paths()[1])
+        and _photo_canonical("rear"))
 
 
 @app.route("/")
@@ -1491,6 +1498,86 @@ def _vehicle_photo_paths() -> tuple:
     return _vehicle_photo_one("front"), _vehicle_photo_one("rear")
 
 
+# Kanonisches CLA-Rendering: transparenter Hintergrund + Auto-BBox-Aspekt
+# wie in den Studio-Renderings (gemessen: vorne 2.23, hinten 2.44). Nur fuer
+# solche Uploads passen die Hotspot-Koordinaten; echte Fotos (JPG, kein
+# Alpha) bleiben punktetrun (Auftrag 28.12. Nachstieg).
+PHOTO_CANVAS_W, PHOTO_CANVAS_H = 1360, 780
+PHOTO_TARGET_W, PHOTO_TARGET_H = 1060, 520
+
+
+def _photo_canonical(view: str) -> bool:
+    """Ist das Upload-Bild ein kanonisches CLA-Rendering? Ergebnis als
+    Flag-Datei gecacht, damit die Erkennung nicht bei jedem Request
+    das Bild dekodieren muss."""
+    flag = os.path.join(DATA_DIR, f"vehicle-photo-{view}.canonical")
+    if os.path.isfile(flag):
+        try:
+            with open(flag, "r", encoding="utf-8") as fh:
+                return fh.read().strip() == "1"
+        except OSError:
+            pass
+    p = _vehicle_photo_one(view)
+    canonical = False
+    if p:
+        try:
+            from PIL import Image
+            im = Image.open(p)
+            if "A" in im.mode:
+                rgba = im.convert("RGBA")
+                alpha = rgba.getchannel("A")
+                hist = alpha.histogram()
+                trans = sum(hist[:11]) / float(im.width * im.height)
+                bbox = alpha.point(lambda v: 255 if v > 10 else 0).getbbox()
+                if bbox and trans > 0.30:
+                    bw, bh = bbox[2] - bbox[0], bbox[3] - bbox[1]
+                    if 1.8 <= bw / bh <= 3.0:
+                        canonical = True
+        except Exception:
+            canonical = False
+    try:
+        with open(flag, "w", encoding="utf-8") as fh:
+            fh.write("1" if canonical else "0")
+    except OSError:
+        pass
+    return canonical
+
+
+def _photo_serve_path(view: str):
+    """Serving-Pfad des Fahrzeugfotos: kanonische Uploads werden auf das
+    1360x780-Canvas normalisiert (gleiche Pipeline wie normalize_cars.py:
+    BBox entzerrt, Zentrierung), damit die Hotspot-Koordinaten sitzen;
+    echte Fotos unveraendert."""
+    p = _vehicle_photo_one(view)
+    if not p:
+        return None
+    if not _photo_canonical(view):
+        return p
+    norm = os.path.join(DATA_DIR, f"vehicle-photo-{view}.norm.webp")
+    if os.path.isfile(norm):
+        return norm
+    try:
+        from PIL import Image
+        im = Image.open(p).convert("RGBA")
+        bbox = im.getchannel("A").point(lambda v: 255 if v > 10 else 0).getbbox()
+        if not bbox:
+            return p
+        bw, bh = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        scale = min(PHOTO_TARGET_W / bw, PHOTO_TARGET_H / bh)
+        nw, nh = int(round(im.width * scale)), int(round(im.height * scale))
+        scaled = im.resize((nw, nh), Image.LANCZOS)
+        bx = (bbox[0] + bbox[2]) / 2 * scale
+        by = (bbox[1] + bbox[3]) / 2 * scale
+        ox = int(round(PHOTO_CANVAS_W / 2 - bx))
+        oy = int(round(PHOTO_CANVAS_H * 0.52 - by))
+        canvas = Image.new("RGBA", (PHOTO_CANVAS_W, PHOTO_CANVAS_H), (0, 0, 0, 0))
+        canvas.paste(scaled, (ox, oy), scaled)
+        canvas.save(norm, "WEBP", quality=90, method=6)
+        return norm
+    except Exception:
+        return p
+
+
 def _remove_vehicle_photos(view: str | None = None) -> None:
     names = []
     if view in (None, "profile"):
@@ -1498,8 +1585,10 @@ def _remove_vehicle_photos(view: str | None = None) -> None:
         names += [f"vehicle-photo.{ext}" for ext in PHOTO_EXTS]
     if view in (None, "front"):
         names += [f"vehicle-photo-front.{ext}" for ext in PHOTO_EXTS]
+        names += ["vehicle-photo-front.norm.webp", "vehicle-photo-front.canonical"]
     if view in (None, "rear"):
         names += [f"vehicle-photo-rear.{ext}" for ext in PHOTO_EXTS]
+        names += ["vehicle-photo-rear.norm.webp", "vehicle-photo-rear.canonical"]
     for name in names:
         try:
             os.remove(os.path.join(DATA_DIR, name))
@@ -1509,7 +1598,7 @@ def _remove_vehicle_photos(view: str | None = None) -> None:
 
 @app.route("/vehicle-photo")
 def vehicle_photo():
-    p = _vehicle_photo_paths()[0]
+    p = _photo_serve_path("front")
     if not p:
         abort(404)
     # no-store: nach einem Upload muss das neue Foto sofort sichtbar sein
@@ -1520,7 +1609,7 @@ def vehicle_photo():
 
 @app.route("/vehicle-photo/rear")
 def vehicle_photo_rear():
-    p = _vehicle_photo_paths()[1]
+    p = _photo_serve_path("rear")
     if not p:
         abort(404)
     resp = send_file(p)
@@ -1683,6 +1772,27 @@ def api_curves():
     end = request.args.get("end", "")
     if not start or not end:
         return jsonify({"error": "start und end erforderlich"}), 400
+    if os.environ.get("GUI_MOCK") == "1":
+        # Mock-Kurve fuer lokale Tests (GUI_MOCK): SOC-Rampe + abklingende
+        # Leistung, damit die Charges-Seite ohne Connector testbar bleibt.
+        try:
+            t0 = datetime.fromisoformat(start.replace("Z", "+00:00"))
+            t1 = datetime.fromisoformat(end.replace("Z", "+00:00"))
+        except ValueError:
+            return jsonify({"error": "ungueltige Zeiten"}), 400
+        import math
+        span = max((t1 - t0).total_seconds(), 1)
+        out = {"sensor.mock.charging_power": [], "sensor.mock.state_of_charge": [],
+               "sensor.mock.charging_power_limit": []}
+        n = 48
+        for i in range(n + 1):
+            ts = (t0 + timedelta(seconds=span * i / n)).isoformat()
+            out["sensor.mock.charging_power"].append(
+                [ts, round(8 + 55 * math.exp(-((i - 8) ** 2) / 700), 1)])
+            out["sensor.mock.state_of_charge"].append(
+                [ts, round(18 + 62 * i / n, 1)])
+            out["sensor.mock.charging_power_limit"].append([ts, 85])
+        return jsonify(out)
     result = _fetch_curves(start, end)
     if result is None:
         return jsonify({"error": "Connector nicht erreichbar"}), 502

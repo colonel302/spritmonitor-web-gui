@@ -17,8 +17,6 @@
         var next = document.getElementById('viewNext');
         var pillsF = document.querySelectorAll('.ov-pill-f');
         var pillsR = document.querySelectorAll('.ov-pill-r');
-        var plateF = document.getElementById('plateFront');
-        var plateR = document.getElementById('plateRear');
         if (!front || !rear || (!prev && !next)) return;
         function show(which) {
             var isFront = which === 'front';
@@ -29,8 +27,6 @@
             // Pills + Kennzeichen-Overlay folgen der Ansicht (Auftrag 28.12.)
             Array.prototype.forEach.call(pillsF, function(p) { p.classList.toggle('d-none', !isFront); });
             Array.prototype.forEach.call(pillsR, function(p) { p.classList.toggle('d-none', isFront); });
-            if (plateF) plateF.classList.toggle('d-none', !isFront);
-            if (plateR) plateR.classList.toggle('d-none', isFront);
             // Pillen-Clamp neu messen (Ansichtswechsel aendert die Pillen)
             window.dispatchEvent(new Event('resize'));
         }

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Fahrzeug{% endblock %}
+{% block body_class %}page-alpha{% endblock %}
 {% block content %}
 <div class="container-fluid px-0">
     {# Uebersicht duplizieren sich nicht (Auftrag 28.12.): die Fahrzeug-
@@ -17,6 +18,10 @@
         'inlet_lock': 'Anschlussverriegelung', 'target_soc': 'Ziel-Ladestand',
         'lock': 'Verriegelung', 'ignition': 'Zündung', 'park_brake': 'Handbremse',
         'theft_armed': 'Diebstahlwarnanlage', 'windows_closed': 'Fenster',
+        'window_front_left': 'Fenster vorn links',
+        'window_front_right': 'Fenster vorn rechts',
+        'window_rear_left': 'Fenster hinten links',
+        'window_rear_right': 'Fenster hinten rechts',
         'deck_lid': 'Heckklappe', 'tracker': 'Tracker', 'next_departure': 'Abfahrt',
         'wash_water': 'Wischwasser',
         'trip_distance': 'Fahrtstrecke', 'trip_duration': 'Fahrtdauer',
@@ -37,6 +42,10 @@
     {% set value_de = {
         'theft_armed': {'on': 'scharf', 'off': 'deaktiviert'},
         'windows_closed': {'on': 'zu', 'off': 'offen'},
+        'window_front_left': {'closed': 'geschlossen', 'open': 'offen'},
+        'window_front_right': {'closed': 'geschlossen', 'open': 'offen'},
+        'window_rear_left': {'closed': 'geschlossen', 'open': 'offen'},
+        'window_rear_right': {'closed': 'geschlossen', 'open': 'offen'},
         'deck_lid': {'on': 'offen', 'off': 'geschlossen'},
         'charge_flap': {'on': 'offen', 'off': 'geschlossen'},
         'charging_active': {'on': 'lädt', 'off': 'lädt nicht'},
@@ -62,7 +71,9 @@
     {% set tone_good = {
         'lock': 'locked', 'theft_armed': 'on', 'windows_closed': 'on',
         'deck_lid': 'off', 'charge_flap': 'closed', 'inlet_lock': 'locked',
-        'park_brake': 'on', 'inlet_coupler': 'connected'
+        'park_brake': 'on', 'inlet_coupler': 'connected',
+        'window_front_left': 'closed', 'window_front_right': 'closed',
+        'window_rear_left': 'closed', 'window_rear_right': 'closed'
     } %}
     {% macro tone(key, state) -%}
         {%- if tone_good.get(key) and state == tone_good[key] -%}ok
@@ -76,6 +87,12 @@
     {% set photo_front = custom_photo_url %}
     {% set photo_rear = custom_photo_rear_url %}
     {% set default_stage = not photo_front and not photo_rear %}
+    {# Punkte nur auf kanonischen Renderings (Repo-Default oder Upload
+       mit transparentem CLA-Rendering, normalisiert auf 1360x780);
+       echte Fotos (JPG) bleiben punktetrun (Auftrag 28.12. Nachstieg:
+       hochgeladenes Bild mit Kennzeichen behaelt seine Punkte) #}
+    {% set front_stage_ok = default_stage or (photo_front and photo_front_canonical) %}
+    {% set rear_stage_ok = default_stage or (photo_rear and photo_rear_canonical) %}
     {% set cfg = vehicle.get('config', {}) if vehicle else {} %}
     {% set ty = cfg.get('year') or cfg.get('constyear') %}
 
@@ -122,19 +139,29 @@
        Frontseitenfenster (850,225), Tuergriff (935,343),
        Vorne links (665,511), Hinten links (1120,455); verdeckte
        rechte Reifen unter der Schwelle projected. #}
+    {# Auftrag 28.12. Nachstieg: hinten rechts nur in der Heckansicht
+       (in der Frontansicht sitzt der Punkt auf der sichtbaren LINKEN
+       Seite); Fenster je Seite: vorn links/hinten links in der Front-
+       ansicht (linke Flanke sichtbar), rechts in der Heckansicht. #}
     {% set hs_front = [
-        ('tire_fr', (330, 555), true, 'Vorn rechts', [(330, 555), (640, 70), (300, 70)], (300, 70)),
-        ('wash_water', (545, 291), false, 'Wischwasser', [(545, 291), (600, 70)], (600, 70)),
-        ('windows_closed', (850, 225), false, 'Fenster', [(850, 225), (860, 70)], (860, 70)),
-        ('tire_rr', (1210, 505), true, 'Hinten rechts', [(1210, 505), (1150, 70), (1120, 70)], (1120, 70)),
+        ('tire_fr', (330, 555), true, 'Vorn rechts', [(330, 555), (640, 70), (250, 70)], (250, 70)),
+        ('wash_water', (545, 291), false, 'Wischwasser', [(545, 291), (520, 70)], (520, 70)),
+        ('window_rear_left', (640, 240), false, 'Fenster hinten links', [(640, 240), (790, 70)], (790, 70)),
+        ('window_front_left', (800, 200), false, 'Fenster vorn links', [(800, 200), (1060, 70)], (1060, 70)),
         ('theft_armed', (249, 446), false, 'Diebstahlwarnanlage', [(249, 446), (250, 730)], (250, 730)),
         ('tire_fl', (665, 511), false, 'Vorn links', [(665, 511), (560, 730)], (560, 730)),
         ('tire_rl', (1120, 455), false, 'Hinten links', [(1120, 455), (850, 730)], (850, 730)),
         ('lock', (935, 343), false, 'Verriegelung', [(935, 343), (1120, 730)], (1120, 730))
     ] %}
     {% set hs_rear = [
-        ('deck_lid', (250, 365), false, 'Heckklappe', [(250, 365), (300, 70)], (300, 70)),
-        ('charge_flap', (574, 341), false, 'Ladeklappe', [(574, 341), (620, 70)], (620, 70))
+        ('deck_lid', (250, 365), false, 'Heckklappe', [(250, 365), (120, 70)], (120, 70)),
+        ('tire_rl', (350, 525), false, 'Hinten links', [(350, 525), (330, 70)], (330, 70)),
+        ('tire_rr', (603, 508), false, 'Hinten rechts', [(603, 508), (560, 70)], (560, 70)),
+        ('charge_flap', (574, 341), false, 'Ladeklappe', [(574, 341), (760, 70)], (760, 70)),
+        ('tire_fr', (1130, 460), false, 'Vorn rechts', [(1130, 460), (980, 70)], (980, 70)),
+        ('tire_fl', (1195, 525), true, 'Vorn links', [(1195, 525), (1240, 70)], (1240, 70)),
+        ('window_rear_right', (720, 270), false, 'Fenster hinten rechts', [(720, 270), (700, 730)], (700, 730)),
+        ('window_front_right', (890, 285), false, 'Fenster vorn rechts', [(890, 285), (950, 730)], (950, 730))
     ] %}
     <div class="card mb-4">
         <div class="card-body">
@@ -149,17 +176,7 @@
                              src="{{ (photo_rear or url_for('static', filename='img/cla-hinten.webp')) }}?v={{ cache_key }}"
                              alt="Fahrzeugansicht hinten"
                              class="img-fluid rounded car-photo d-none" loading="lazy">
-                        {# Kennzeichen-Overlay auf den Standard-Renderings
-                           (Auftrag 28.12.): der gerenderte Plates-SVG liegt
-                           auf der Mulde; bei eigenen Fotos entfaellt er
-                           (Position ohne Anchor nicht moeglich). #}
-                        {% if default_stage and plate_svg_url %}
-                        <img id="plateFront" class="car-plate car-plate-f"
-                             src="{{ plate_svg_url }}" alt="" aria-hidden="true">
-                        <img id="plateRear" class="car-plate car-plate-r d-none"
-                             src="{{ plate_svg_url }}" alt="" aria-hidden="true">
-                        {% endif %}
-                        {% if default_stage %}
+                        {% if front_stage_ok %}
                         <svg id="overlayFront" class="car-overlay" viewBox="0 0 1360 780"
                              role="img" aria-label="Fahrzeug-Hotspots vorne">
                             {% for key, xy, ghost, name, pts, pill in hs_front %}
@@ -175,6 +192,8 @@
                             {% endif %}
                             {% endfor %}
                         </svg>
+                        {% endif %}
+                        {% if rear_stage_ok %}
                         <svg id="overlayRear" class="car-overlay d-none" viewBox="0 0 1360 780"
                              role="img" aria-label="Fahrzeug-Hotspots hinten">
                             {% for key, xy, ghost, name, pts, pill in hs_rear %}
@@ -190,8 +209,10 @@
                             {% endif %}
                             {% endfor %}
                         </svg>
+                        {% endif %}
                         {# Pills als HTML (theme-faehig, CSP-konform);
                            Position in Prozent im Bild-Koordinatenraum #}
+                        {% if front_stage_ok %}
                         {% for key, xy, ghost, name, pts, pill in hs_front %}
                         {% if st.get(key) %}
                         <div class="ov-pill ov-pill-f" data-hs="f{{ loop.index0 }}"
@@ -201,6 +222,8 @@
                         </div>
                         {% endif %}
                         {% endfor %}
+                        {% endif %}
+                        {% if rear_stage_ok %}
                         {% for key, xy, ghost, name, pts, pill in hs_rear %}
                         {% if st.get(key) %}
                         <div class="ov-pill ov-pill-r d-none" data-hs="r{{ loop.index0 }}"
@@ -236,7 +259,7 @@
                     {# Chip-Leiste: auf dem Handy (Pills ausgeblendet) und
                        als Fallback, wenn keine Marker gezeichnet werden;
                        mit Markern auf Desktop versteckt (doppelte Werte) #}
-                    <div class="chip-strip mt-3{{ ' chips-hidden' if default_stage else '' }}">
+                    <div class="chip-strip mt-3{{ ' chips-hidden' if front_stage_ok and rear_stage_ok else '' }}">
                         {% for key, name in [
                             ('tire_fl', 'vorn li.'), ('tire_fr', 'vorn re.'),
                             ('tire_rl', 'hinten li.'), ('tire_rr', 'hinten re.')

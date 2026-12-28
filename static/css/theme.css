@@ -481,6 +481,29 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
     --bs-btn-focus-ring-color: rgba(14, 165, 233, .35);
 }
 
+/* Neon-Glow fuer die neuen Seiten (Fahrzeug/Fahrten/Ladekurven, Auftrag
+   28.12.): die alten Seiten leuchten ueber KPI-Chips/Session-Cards, den
+   Cards der neuen Seiten fehlte der Glow. Cyan-Ring im Hautton des
+   Overlays, kein Flicker (statisch, keine Animation). */
+[data-ui-theme="neon"] .page-alpha .card {
+  border: 1px solid rgba(34, 211, 238, .30);
+  box-shadow: 0 0 10px rgba(34, 211, 238, .22),
+              0 0 26px rgba(34, 211, 238, .10),
+              inset 0 0 14px rgba(34, 211, 238, .06),
+              var(--glass-shadow);
+}
+[data-ui-theme="neon"] .page-alpha .car-stage {
+  border: 1px solid rgba(34, 211, 238, .25);
+  box-shadow: 0 0 12px rgba(34, 211, 238, .18),
+              inset 0 0 18px rgba(34, 211, 238, .05),
+              var(--glass-shadow);
+}
+[data-ui-theme="neon"] .battery-widget {
+  border: 1px solid rgba(34, 211, 238, .30);
+  box-shadow: 0 0 10px rgba(34, 211, 238, .20),
+              inset 0 0 10px rgba(34, 211, 238, .06);
+}
+
 /* --- Neon-Box-Effekt (Ref: CodePen qEaXVPo, Barmajli: box-shadow 8/20)
    NUR fuer die KPI-Symbole, nur Neon-Theme; kein Flicker --- */
 [data-ui-theme="neon"] .kpi-chip.chip-primary { box-shadow: 0 0 8px rgba(99, 102, 241, .80), 0 0 20px rgba(99, 102, 241, .50); }
@@ -646,17 +669,7 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 }
 .car-photo { background: transparent; }
 
-/* Kennzeichen-Overlay auf den Standard-Renderings (Auftrag 28.12.):
-   gerendertes Plates-SVG auf der Mulde, leicht gedreht fuer die
-   Perspective; pointer-events:none, damit die Punkte darunter klickbar
-   bleiben */
-.car-plate {
-  position: absolute;
-  pointer-events: none;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45));
-}
-.car-plate-f { left: 12.1%; top: 62.2%; width: 9.8%; transform: rotate(2deg); }
-.car-plate-r { left: 12.5%; top: 51.3%; width: 8.1%; transform: rotate(-1deg); }
+
 
 /* Fahrzeugansicht: Sensor-Kacheln je Rad (Auftrag 28.12.) */
 .sensor-card .card-body { font-variant-numeric: tabular-nums; }
