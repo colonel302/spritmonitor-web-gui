@@ -4,16 +4,22 @@ Der Changelog beschreibt immer nur die **aktuellste** Version.
 Die Pre-Release-Historie (26.12.x-alpha) ist archiviert und wird im Repo
 nicht mehr gefuehrt.
 
-## 26.12.25 — Release (28.12.2026)
+## 26.12.26 — Release (28.12.2026)
 
-- **KPI-Karten: gesamte Gruppe mittig im Kasten** — Statt des Wertes auf
-  50 % zu zentrieren (Absolute-Positionierung, Luft unten) steht jetzt
-  Symbol + Wert + Einheit + Label als Fließtext-Column als Einheit exakt
-  mittig (gemessen: 0,0 px Versatz auf beiden Achsen); die Abstaende
-  zwischen Symbol, Wert und Einheit bleiben wie bisher.
-- **SOC-Werte ruecken an die Ladesymbole** — Die feste 3,4em-Spalte fuer
-  die SOC-Zahl (Raster fuer 1-3 Vorkommastellen) ließ zwischen
-  Batteriesymbol und Zahl eine grosse Luecke; da hoechstens 3
-  Vorkommastellen vorkommen, sind die Grid-Spalten jetzt content-breit
-  (gemessener Symbol-zu-Zahl-Abstand 4,8 px statt ~35 px), tabellarische
-  Ziffern bleiben erhalten.
+- **Donut: eigener Arc-Renderer mit parallelen Zwischenraeumen** —
+  Chart.js verkuerzt Boegen fuer `spacing` per Winkel-Inset; die Naht-Luecke
+  wurde dadurch radial keilfoermig (Breite ∝ Radius) und rasterte je
+  Engine/Zoom unterschiedlich (Auftrag 28.12.: „Lücken ungleich breit").
+  `ArcElement.draw` ist jetzt gepatcht: die Luecke ist auf jeder Hoehne
+  exakt `spacing` px breit (parallel versetzte Kantenlines), an jeder Naht
+  identisch aufgebaut, runde Enden als Tangent-Fillets; Vollkreis-Bogen
+  (1 Bogen) = geschlossener Ring ohne Naht. Der Neon-Halo ruft `el.draw`
+  selbst auf und folgt der neuen Silhouette (Glow-Rezept unveraendert).
+  Verifikation: Naht-Schleier beider Nahte gleich (5,0/5,25 px innen),
+  Status-Ring geschlossen, Screenshots `donut-type-custom-5.png`.
+- **SOC-Spalte 4,5 ch: Prozentzeichen wieder uebereinander** — Der
+  content-breite Grid aus 26.12.25 ließ die %-Zeichen bei 1- vs. 3-stelligen
+  Angaben versetzen; jetzt feste Spaltenbreite 4,5 ch (Worst Case „100,0"
+  = 4,40 ch gemessen), Zahl links buendig am Symbol: Symbol-zu-Zahl 4,8 px,
+  %-Position ueber alle Karten/Zeilen identisch (gemessen: gleiches x pro
+  Karte und pro Spalte).

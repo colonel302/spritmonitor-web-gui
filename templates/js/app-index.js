@@ -250,6 +250,88 @@
         };
         Chart.register(donutSpacingTogglePlugin);
 
+        // Custom-Arc-Renderer (Auftrag 28.12., Entscheidung Auftraggeber nach
+        // Messung): Chart.js verkuertkeilt Boegen fuer `spacing` per Winkel-
+        // Inset — die Naht-Luecke wird dadurch radial keilfoermig (Breite ∝
+        // Radius) und rastert je Engine/Zoom unterschiedlich (ungleiche
+        // Schaete). Dieser Patch ersetzt ArcElement.draw durch parallele
+        // Kanten: die Luecke ist auf jeder Hoehne exakt `spacing` px breit
+        // (parallel versetzte Kantenlines), an jeder Naht identisch aufgebaut,
+        // mit runden Enden (borderRadius) als Tangent-Fillets. Ein Vollkreis-
+        // Bogen (1 Bogen) wird zum geschlossenen Ring ohne Naht. offset/
+        // fillStyle/Animation bleiben Chart.js-Element-Eigenschaften; der
+        // Neon-Halo ruft el.draw selbst auf, folgt der neuen Silhouette.
+        (function patchArcDraw() {
+            const norm = (d) => { while (d <= -Math.PI) d += 2 * Math.PI; while (d > Math.PI) d -= 2 * Math.PI; return d; };
+            const norm2 = (d) => { while (d < 0) d += 2 * Math.PI; while (d >= 2 * Math.PI) d -= 2 * Math.PI; return d; };
+            const ang = (p, c) => Math.atan2(p.y - c.y, p.x - c.x);
+            const unit = (v) => { const m = Math.hypot(v.x, v.y) || 1; return { x: v.x / m, y: v.y / m }; };
+            const arcShort = (ctx, C, r, P1, P2) => {
+                const a1 = ang(P1, C); const d = norm(ang(P2, C) - a1);
+                ctx.arc(C.x, C.y, r, a1, a1 + d, d < 0);
+            };
+            Chart.elements.ArcElement.prototype.draw = function (ctx) {
+                const o = this.options || {};
+                const off = (o.offset || 0) / 4;
+                const mid = (this.startAngle + this.endAngle) / 2;
+                const r0 = this.innerRadius, r1 = this.outerRadius;
+                const circ = this.circumference != null ? this.circumference : (this.endAngle - this.startAngle);
+                ctx.save();
+                if (off) ctx.translate(Math.cos(mid) * off, Math.sin(mid) * off);
+                ctx.fillStyle = o.backgroundColor || '#000';
+                if (circ >= 2 * Math.PI - 1e-6) {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, r1, 0, 2 * Math.PI);
+                    ctx.arc(this.x, this.y, r0, 0, 2 * Math.PI, true);
+                    ctx.fill();
+                    ctx.restore();
+                    return;
+                }
+                const s0 = this.startAngle, s1 = this.endAngle;
+                const c = { x: this.x, y: this.y };
+                const u0 = { x: Math.cos(s0), y: Math.sin(s0) }, t0 = { x: -u0.y, y: u0.x };
+                const u1 = { x: Math.cos(s1), y: Math.sin(s1) }, t1 = { x: -u1.y, y: u1.x };
+                let h = (o.spacing || 0) / 2;
+                h = Math.max(0, Math.min(h, r0 - 0.5, (r1 - r0) / 2));
+                const br = Math.max(0, o.borderRadius || 0);
+                const fo = Math.min(br, (r1 - h) / 2, (r1 - r0) / 2);
+                const fi = Math.min(br, (r1 - r0) / 2);
+                const ro = Math.sqrt(Math.max(r1 * r1 - h * h, 0));
+                const ri = Math.sqrt(Math.max(r0 * r0 - h * h, 0));
+                const Bo = h + fo, Ao = Math.sqrt(Math.max((r1 - fo) * (r1 - fo) - Bo * Bo, 0));
+                const Bi = h + fi, Ai = Math.sqrt(Math.max((r0 + fi) * (r0 + fi) - Bi * Bi, 0));
+                const pt = (uu, tt, k) => ({ x: c.x + uu.x * k, y: c.y + uu.y * k });
+                const side = (uu, tt, sg, k) => ({ x: c.x + uu.x * k + tt.x * h * sg, y: c.y + uu.y * k + tt.y * h * sg });
+                const ctr = (uu, tt, sg, A, B) => ({ x: c.x + uu.x * A + tt.x * B * sg, y: c.y + uu.y * A + tt.y * B * sg });
+                const circPt = (C, ring, fr, sg, A, B, uu, tt) => {
+                    const v = unit({ x: uu.x * A + tt.x * B * sg, y: uu.y * A + tt.y * B * sg });
+                    return { x: c.x + v.x * ring, y: c.y + v.y * ring };
+                };
+                // Ecken: os/oe aussen, is/ie innen; sg = +1 Startkante, -1 Endkante
+                const Cso = ctr(u0, t0, 1, Ao, Bo), Cro = circPt(Cso, r1 - fo, fo, 1, Ao, Bo, u0, t0);
+                const Ces = ctr(u1, t1, -1, Ao, Bo), Cre = circPt(Ces, r1 - fo, fo, -1, Ao, Bo, u1, t1);
+                const Csi = ctr(u0, t0, 1, Ai, Bi), Cri = circPt(Csi, r0, fi, 1, Ai, Bi, u0, t0);
+                const Cie = ctr(u1, t1, -1, Ai, Bi), Cri2 = circPt(Cie, r0, fi, -1, Ai, Bi, u1, t1);
+                const Lso = side(u0, t0, 1, Ao), Loe = side(u1, t1, -1, Ao);
+                const Lsi = side(u0, t0, 1, Ai), Lie = side(u1, t1, -1, Ai);
+                ctx.beginPath();
+                ctx.moveTo(Cri.x, Cri.y);
+                arcShort(ctx, Csi, fi, Cri, Lsi);
+                ctx.lineTo(Lso.x, Lso.y);
+                arcShort(ctx, Cso, fo, Lso, Cro);
+                const aO1 = ang(Cro, c), dO = norm2(ang(Cre, c) - aO1);
+                ctx.arc(c.x, c.y, r1, aO1, aO1 + dO, false);
+                arcShort(ctx, Ces, fo, Cre, Loe);
+                ctx.lineTo(Lie.x, Lie.y);
+                arcShort(ctx, Cie, fi, Lie, Cri2);
+                const aI1 = ang(Cri2, c), dI = norm2(ang(Cri, c) - aI1);
+                ctx.arc(c.x, c.y, r0, aI1, aI1 + dI, true);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            };
+        })();
+
         window.kwhChart = new Chart(document.getElementById('kwhChart'), {
             type: 'bar',
             data: {
