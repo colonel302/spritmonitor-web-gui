@@ -10,16 +10,31 @@
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h2 class="h5 mb-0">Fahrzeugansicht</h2>
+                {% if custom_photo_url %}
+                {# Eigenes Foto (Upload unter Einstellungen) verdraengt die
+                   Render-Ansicht: Overlay-Marker koennen auf fremden Fotos
+                   nicht site-richtig platziert werden #}
+                <a class="btn btn-sm btn-outline-secondary"
+                   href="{{ url_for('settings_page') }}">
+                    <i class="bi bi-camera me-1"></i>Eigenes Foto</a>
+                {% else %}
                 <div class="btn-group btn-group-sm" role="group" aria-label="Ansicht wechseln">
                     <button type="button" id="viewFront" class="btn btn-outline-primary active"
                             aria-pressed="true">Vorne</button>
                     <button type="button" id="viewRear" class="btn btn-outline-primary"
                             aria-pressed="false">Hinten</button>
                 </div>
+                {% endif %}
             </div>
             <div class="row g-3">
                 {% set st = vehicle_status.status if vehicle_status and vehicle_status.status else {} %}
                 <div class="col-12 col-lg-8">
+                    {% if custom_photo_url %}
+                    <figure class="mb-0">
+                        <img src="{{ custom_photo_url }}" alt="Eigenes Fahrzeugfoto"
+                             class="img-fluid rounded car-photo">
+                    </figure>
+                    {% else %}
                     <figure class="mb-0 position-relative">
                         <img id="carFront"
                              src="{{ url_for('static', filename='img/cla-vorne.webp') }}?v={{ cache_key }}"
@@ -80,6 +95,7 @@
                             </g>
                         </svg>
                     </figure>
+                    {% endif %}
                 </div>
                 <div class="col-12 col-lg-4">
                     {# Sensoren (Auftrag 28.12.): Reifendruck steht jetzt als Marker
@@ -87,7 +103,9 @@
                     {% if st.get('tire_warning') and st.get('tire_warning').state == 'on' %}
                     <div class="alert alert-danger py-1 px-2 small mb-2">Reifenwarnung aktiv</div>
                     {% endif %}
+                    {% if not custom_photo_url %}
                     <div class="text-body-secondary small mb-2">Reifendruck: Marker an der Frontansicht</div>
+                    {% endif %}
                     <div class="d-flex flex-column gap-2">
                         {% if st.get('charge_flap') %}
                         <div class="card sensor-card">
