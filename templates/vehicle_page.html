@@ -163,6 +163,19 @@
         ('window_rear_right', (720, 270), false, 'Fenster hinten rechts', [(720, 270), (700, 730)], (700, 730)),
         ('window_front_right', (890, 285), false, 'Fenster vorn rechts', [(890, 285), (950, 730)], (950, 730))
     ] %}
+    {# Diagnose (Auftrag 28.12.): Wischwasser/Fenster fehlen still, wenn der
+       Connector ein Aelteres Add-on ist (Keys nicht im Status) — dann
+       sichtbar melden statt raten lassen. #}
+    {% if not st.get('wash_water') or not st.get('window_front_left') %}
+    <div class="alert alert-warning py-2 px-3 small mb-3">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        Wischwasser und/oder Fenster werden vom Connector-Add-on nicht
+        uebermittelt. Bitte das HA-Add-on „Spritmonitor Connector" auf den
+        dev-Branch aktualisieren (Stand 28.12.2026, Commit 3696775 oder
+        neuer) — die Punkte erscheinen danach automatisch.
+    </div>
+    {% endif %}
+
     <div class="card mb-4">
         <div class="card-body">
             <div class="row g-3">
