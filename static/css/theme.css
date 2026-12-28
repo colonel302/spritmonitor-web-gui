@@ -634,13 +634,29 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
   .session-metrics > .flex-fill { min-width: 45%; }
 }
 
-/* Fahrzeugfotos: transparentes WebP auf dunklem Panel + Studio-Glow (Auftrag 28.12.) */
-.car-photo {
+/* Fahrzeugfotos: transparentes WebP auf dunklem Panel + Studio-Glow
+   (Auftrag 28.12.). Padding sitzt auf der Buehne, damit das Bild exakt
+   die Stage-Box fuellt und Overlay/Punkte/Plates pixelgenau sitzen
+   (Fix 28.12.: Padding am Foto verschob Overlay um ~14px). */
+.car-stage {
   padding: 0.9rem 0.9rem 0.6rem;
   background:
     radial-gradient(ellipse 62% 46% at 50% 62%, rgba(18, 179, 134, 0.12), rgba(18, 179, 134, 0) 70%),
     var(--bs-tertiary-bg, #161b22);
 }
+.car-photo { background: transparent; }
+
+/* Kennzeichen-Overlay auf den Standard-Renderings (Auftrag 28.12.):
+   gerendertes Plates-SVG auf der Mulde, leicht gedreht fuer die
+   Perspective; pointer-events:none, damit die Punkte darunter klickbar
+   bleiben */
+.car-plate {
+  position: absolute;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45));
+}
+.car-plate-f { left: 12.1%; top: 62.2%; width: 9.8%; transform: rotate(2deg); }
+.car-plate-r { left: 12.5%; top: 51.3%; width: 8.1%; transform: rotate(-1deg); }
 
 /* Fahrzeugansicht: Sensor-Kacheln je Rad (Auftrag 28.12.) */
 .sensor-card .card-body { font-variant-numeric: tabular-nums; }
@@ -783,7 +799,11 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 /* ---------------------------------------------------------------
    Auftrag 28.12. (2): Leader-Line-Pills, Akku-Grafik mit Lade-Puls
    --------------------------------------------------------------- */
-.car-overlay .ov-dot-g { cursor: pointer; }
+/* Klickbarkeit: das Overlay-SVG steht auf pointer-events:none (sonst
+   fangen die Linien die Maus); die Punkt-Gruppe hebt sich heraus
+   (Fix 28.12.: echter Mausklick erreichte die Punkte nicht) */
+.car-overlay .ov-dot-g { cursor: pointer; pointer-events: all; }
+.car-overlay .ov-dot-g circle { pointer-events: all; }
 .car-overlay .ov-dot-g:focus { outline: none; }
 .car-overlay .ov-dot-g:focus .ov-dot-ring { stroke: #22d3ee; stroke-width: 3; }
 .car-overlay .ov-dot-g:hover .ov-dot,
@@ -802,7 +822,9 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 /* Pill mit Beschreibung + Wert: in den freien Zonen des Bildes
    (oben/unten), nie ueber der Karosse; per Klick eingeblendet */
 .ov-pill {
-  position: absolute; transform: translate(-50%, -50%);
+  /* --px: horizontaler Clamp-Offset (JS), damit die Pill auf schmalen
+     Viewports nicht aus der Buehne ragt (Auftrag 28.12. Nachstieg) */
+  position: absolute; transform: translate(calc(-50% + var(--px, 0px)), -50%);
   display: inline-flex; align-items: baseline; gap: .45rem;
   padding: .32rem .7rem; border-radius: .7rem;
   border: 1px solid var(--glass-border);
@@ -841,10 +863,12 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
   .battery-widget.charging .bw-fill { animation: none; }
 }
 
-/* Handy: Pills/Leader-Lines aus (zu klein zum Tippen), Chip-Leiste als
-   Werte-Träger sichtbar; Desktop umgekehrt (Pills, keine Chips) */
+/* Handy: Pills bleiben klickbar (Auftrag 28.12. nachgereicht: Klick muss
+   ueberall funktionieren); die Chip-Leiste bleibt als always-on-Zusammen-
+   fassung sichtbar. Kompakter + Umbruch, damit sie im 390px-Viewport
+   nicht horizontal ueberlaufen */
 @media (max-width: 575.98px) {
-  .ov-pill, .car-overlay .ov-line { display: none; }
+  .ov-pill { font-size: .66rem; padding: .25rem .5rem; max-width: 42vw; white-space: normal; }
 }
 @media (min-width: 576px) {
   /* Chip-Leiste nur verstecken, wenn die Marker-Pills die Werte tragen */

@@ -117,19 +117,24 @@
        Pills ausgeblendet, die Chip-Leiste traegt die Werte.
        Koordinaten im Canvas 1360x780.
        --------------------------------------------------------------- #}
+    {# Koordinaten pixelgenau nachgemessen (Kreuzhair-Crops, Auftrag
+       28.12. Nachstieg): Stern (249,446), Wischer (545,291),
+       Frontseitenfenster (850,225), Tuergriff (935,343),
+       Vorne links (665,511), Hinten links (1120,455); verdeckte
+       rechte Reifen unter der Schwelle projected. #}
     {% set hs_front = [
-        ('tire_fr', (795, 608), true, 'Vorn rechts', [(795, 608), (640, 70), (300, 70)], (300, 70)),
-        ('wash_water', (524, 262), false, 'Wischwasser', [(524, 262), (600, 70)], (600, 70)),
-        ('windows_closed', (800, 254), false, 'Fenster', [(800, 254), (860, 70)], (860, 70)),
-        ('tire_rr', (1198, 520), true, 'Hinten rechts', [(1198, 520), (1150, 70), (1120, 70)], (1120, 70)),
-        ('theft_armed', (234, 444), false, 'Diebstahlwarnanlage', [(234, 444), (250, 730)], (250, 730)),
-        ('tire_fl', (650, 536), false, 'Vorn links', [(650, 536), (560, 730)], (560, 730)),
-        ('tire_rl', (1126, 452), false, 'Hinten links', [(1126, 452), (850, 730)], (850, 730)),
-        ('lock', (932, 340), false, 'Verriegelung', [(932, 340), (1120, 730)], (1120, 730))
+        ('tire_fr', (330, 555), true, 'Vorn rechts', [(330, 555), (640, 70), (300, 70)], (300, 70)),
+        ('wash_water', (545, 291), false, 'Wischwasser', [(545, 291), (600, 70)], (600, 70)),
+        ('windows_closed', (850, 225), false, 'Fenster', [(850, 225), (860, 70)], (860, 70)),
+        ('tire_rr', (1210, 505), true, 'Hinten rechts', [(1210, 505), (1150, 70), (1120, 70)], (1120, 70)),
+        ('theft_armed', (249, 446), false, 'Diebstahlwarnanlage', [(249, 446), (250, 730)], (250, 730)),
+        ('tire_fl', (665, 511), false, 'Vorn links', [(665, 511), (560, 730)], (560, 730)),
+        ('tire_rl', (1120, 455), false, 'Hinten links', [(1120, 455), (850, 730)], (850, 730)),
+        ('lock', (935, 343), false, 'Verriegelung', [(935, 343), (1120, 730)], (1120, 730))
     ] %}
     {% set hs_rear = [
-        ('deck_lid', (250, 370), false, 'Heckklappe', [(250, 370), (300, 70)], (300, 70)),
-        ('charge_flap', (570, 390), false, 'Ladeklappe', [(570, 390), (620, 70)], (620, 70))
+        ('deck_lid', (250, 365), false, 'Heckklappe', [(250, 365), (300, 70)], (300, 70)),
+        ('charge_flap', (574, 341), false, 'Ladeklappe', [(574, 341), (620, 70)], (620, 70))
     ] %}
     <div class="card mb-4">
         <div class="card-body">
@@ -144,6 +149,16 @@
                              src="{{ (photo_rear or url_for('static', filename='img/cla-hinten.webp')) }}?v={{ cache_key }}"
                              alt="Fahrzeugansicht hinten"
                              class="img-fluid rounded car-photo d-none" loading="lazy">
+                        {# Kennzeichen-Overlay auf den Standard-Renderings
+                           (Auftrag 28.12.): der gerenderte Plates-SVG liegt
+                           auf der Mulde; bei eigenen Fotos entfaellt er
+                           (Position ohne Anchor nicht moeglich). #}
+                        {% if default_stage and plate_svg_url %}
+                        <img id="plateFront" class="car-plate car-plate-f"
+                             src="{{ plate_svg_url }}" alt="" aria-hidden="true">
+                        <img id="plateRear" class="car-plate car-plate-r d-none"
+                             src="{{ plate_svg_url }}" alt="" aria-hidden="true">
+                        {% endif %}
                         {% if default_stage %}
                         <svg id="overlayFront" class="car-overlay" viewBox="0 0 1360 780"
                              role="img" aria-label="Fahrzeug-Hotspots vorne">

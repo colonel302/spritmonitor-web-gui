@@ -17,6 +17,8 @@
         var next = document.getElementById('viewNext');
         var pillsF = document.querySelectorAll('.ov-pill-f');
         var pillsR = document.querySelectorAll('.ov-pill-r');
+        var plateF = document.getElementById('plateFront');
+        var plateR = document.getElementById('plateRear');
         if (!front || !rear || (!prev && !next)) return;
         function show(which) {
             var isFront = which === 'front';
@@ -24,9 +26,13 @@
             rear.classList.toggle('d-none', isFront);
             if (ovF) ovF.classList.toggle('d-none', !isFront);
             if (ovR) ovR.classList.toggle('d-none', isFront);
-            // Pills folgen der Ansicht (Auftrag 28.12.)
+            // Pills + Kennzeichen-Overlay folgen der Ansicht (Auftrag 28.12.)
             Array.prototype.forEach.call(pillsF, function(p) { p.classList.toggle('d-none', !isFront); });
             Array.prototype.forEach.call(pillsR, function(p) { p.classList.toggle('d-none', isFront); });
+            if (plateF) plateF.classList.toggle('d-none', !isFront);
+            if (plateR) plateR.classList.toggle('d-none', isFront);
+            // Pillen-Clamp neu messen (Ansichtswechsel aendert die Pillen)
+            window.dispatchEvent(new Event('resize'));
         }
         function current() {
             return front.classList.contains('d-none') ? 'rear' : 'front';
@@ -41,6 +47,25 @@
     (function() {
         var dots = document.querySelectorAll('g.ov-dot-g[data-hs]');
         if (!dots.length) return;
+        // Pillen horizontal in der Buehne halten (--px-Clamp per CSS-Var);
+        // noetig auf schmalen Viewports, sonst ragt die Pill aus (Auftrag
+        // 28.12. Nachstieg: "Diebstahlwarnanlage" links abgeschnitten).
+        function clampPills() {
+            var stage = document.querySelector('.car-stage');
+            if (!stage) return;
+            var sr = stage.getBoundingClientRect();
+            Array.prototype.forEach.call(document.querySelectorAll('.ov-pill'), function(p) {
+                p.style.setProperty('--px', '0px');
+            });
+            Array.prototype.forEach.call(document.querySelectorAll('.ov-pill.on'), function(p) {
+                var r = p.getBoundingClientRect();
+                var shift = 0;
+                if (r.left < sr.left + 4) shift = sr.left + 4 - r.left;
+                else if (r.right > sr.right - 4) shift = (sr.right - 4) - r.right;
+                if (shift) p.style.setProperty('--px', Math.round(shift) + 'px');
+            });
+        }
+        var clampTimer = null;
         function toggle(id) {
             var on = false;
             var els = document.querySelectorAll('[data-hs="' + id + '"]');
@@ -53,12 +78,17 @@
                     d.setAttribute('aria-pressed', on ? 'true' : 'false');
                 }
             });
+            if (on) requestAnimationFrame(clampPills);
         }
         Array.prototype.forEach.call(dots, function(el) {
             el.addEventListener('click', function() { toggle(el.getAttribute('data-hs')); });
             el.addEventListener('keydown', function(ev) {
                 if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(el.getAttribute('data-hs')); }
             });
+        });
+        window.addEventListener('resize', function() {
+            if (clampTimer) clearTimeout(clampTimer);
+            clampTimer = setTimeout(clampPills, 120);
         });
     })();
 
