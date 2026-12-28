@@ -4,6 +4,56 @@
 <div class="container-fluid px-0">
     <h1 class="mb-4"><i class="bi bi-car-front me-2"></i>Fahrzeug</h1>
 
+    {# Deutsche Bezeichner + Werte (Auftrag 28.12.): der Connector liefert
+       HA-Entity-Keys und Roh-States; die Anzeige uebersetzt nach Moeglichkeit,
+       Unbekanntes erscheint wie bisher. #}
+    {% set label_de = {
+        'soc': 'Ladestand', 'range_electric': 'Reichweite',
+        'range_max_soc': 'Reichweite (max. SOC)', 'odometer': 'Kilometerstand',
+        'position': 'Standort', 'charging_power': 'Ladeleistung',
+        'charging_power_limit': 'Ladeleistungsgrenze', 'charging_status': 'Ladestatus',
+        'charging_active': 'Ladeaktivität', 'inlet_coupler': 'Ladeanschluss',
+        'inlet_lock': 'Anschlussverriegelung', 'target_soc': 'Ziel-Ladestand',
+        'lock': 'Verriegelung', 'ignition': 'Zündung', 'park_brake': 'Handbremse',
+        'theft_armed': 'Diebstahlwarnanlage', 'windows_closed': 'Fenster',
+        'deck_lid': 'Heckklappe', 'tracker': 'Tracker', 'next_departure': 'Abfahrt',
+        'trip_distance': 'Fahrtstrecke', 'trip_duration': 'Fahrtdauer',
+        'avg_speed': 'Durchschnittstempo', 'speed': 'Geschwindigkeit',
+        'range': 'Reichweite', 'make_model': 'Marke / Modell',
+        'plate': 'Kennzeichen', 'total_km': 'Gesamt-Kilometer',
+        'battery_kwh': 'Batterie', 'energy_total': 'Energie gesamt',
+        'avg_kwh100': 'Verbrauch Ø', 'avg_km_kwh': 'Reichweite Ø',
+        'range_full': 'Reichweite (voll)', 'energy_month': 'Energie Monat',
+        'last_charge_km': 'Letzte Ladung (km)', 'last_charge_cost': 'Letzte Ladung (Kosten)',
+        'last_charge_kwh': 'Letzte Ladung (kWh)', 'last_charge_price': 'Letzte Ladung (Preis)',
+        'rank_pos': 'Platz', 'rank_total': 'Rang gesamt',
+        'best_kwh100': 'Verbrauch beste', 'worst_kwh100': 'Verbrauch schlechteste',
+        'eco_index': 'Öko-Index', 'cost_per_km': 'Kosten pro km',
+        'cost_per_100km': 'Kosten pro 100 km', 'trend': 'Trend',
+        'next_service_km': 'Service (km)', 'next_service_date': 'Service (Datum)'
+    } %}
+    {% set value_de = {
+        'theft_armed': {'on': 'scharf', 'off': 'deaktiviert'},
+        'windows_closed': {'on': 'zu', 'off': 'offen'},
+        'deck_lid': {'on': 'offen', 'off': 'geschlossen'},
+        'charge_flap': {'on': 'offen', 'off': 'geschlossen'},
+        'charging_active': {'on': 'lädt', 'off': 'lädt nicht'},
+        'lock': {'locked': 'verriegelt', 'unlocked': 'offen'},
+        'inlet_lock': {'locked': 'verriegelt', 'unlocked': 'offen'},
+        'inlet_coupler': {'connected': 'verbunden', 'disconnected': 'getrennt'},
+        'park_brake': {'on': 'angezogen', 'off': 'gelöst'},
+        'ignition': {'on': 'ein', 'off': 'aus'},
+        'tracker': {'home': 'zuhause'}
+    } %}
+    {% macro dlabel(key) %}{{ label_de.get(key, key | replace('_', ' ') | title) }}{% endmacro %}
+    {% macro dvalue(key, state) %}
+        {%- if state is string and state | length >= 19 and state[4:5] == '-' and state[10:11] == 'T' -%}
+        {{- state | de_dt -}}
+        {%- else -%}
+        {{- value_de.get(key, {}).get(state, de_state(state)) -}}
+        {%- endif -%}
+    {% endmacro %}
+
     {# Fahrzeug-Ansicht (Auftrag 28.12.): anfangs nur vorne, Umschalten per
        Button; Groessen normalisiert (Alpha-BBox gleich breit, canvas 1360x780) #}
     <div class="card mb-4">
@@ -33,54 +83,64 @@
                              alt="Fahrzeugansicht hinten"
                              class="img-fluid rounded car-photo d-none" loading="lazy">
                         {% if default_stage %}
-                        {# Overlay Front (Auftrag 28.12.): Reifendruck mit Fuehrungslinie
-                           von der jeweiligen Radstelle; rechte (verdeckte) Seite gestrichelt
-                           angedeutet. Koordinaten im normalisierten Canvas 1360x780. #}
+                        {# Overlay Front (Auftrag 28.12., Ueberarbeitung nach
+                           Referenzbild): sichtbare Raeder (linke Seite) mit
+                           voller Linie; die verdeckten Raeder (rechte Seite)
+                           liegen UNTER dem Auto (nicht, wie im Referenzbild,
+                           ueber dem Karosseriekörper), gestrichelt. Pills
+                           zweizeilig: grosser Wert + deutscher Positionstext.
+                           Koordinaten im normalisierten Canvas 1360x780. #}
                         <svg id="overlayFront" class="car-overlay" viewBox="0 0 1360 780"
                              aria-hidden="true" focusable="false">
                             <g class="ov">
-                                <line class="ov-line" x1="653" y1="507" x2="505" y2="692"/>
+                                <line class="ov-line" x1="653" y1="507" x2="451" y2="684"/>
                                 <circle class="ov-dot" cx="653" cy="507" r="10"/>
-                                <g class="ov-pill" transform="translate(366,690)">
-                                    <rect width="160" height="44" rx="10"/>
-                                    <text x="14" y="29">VL · {{ st.tire_fl.state if st.get('tire_fl') else '–' }} kPa</text>
+                                <g class="ov-pill" transform="translate(366,684)">
+                                    <rect width="170" height="64" rx="10"/>
+                                    <text class="pv" x="85" y="28" text-anchor="middle">{{ st.tire_fl.state if st.get('tire_fl') else '–' }}</text>
+                                    <text class="pl" x="85" y="50" text-anchor="middle">vorn links</text>
                                 </g>
-                                <line class="ov-line" x1="1136" y1="452" x2="1082" y2="692"/>
+                                <line class="ov-line" x1="1136" y1="452" x2="1043" y2="684"/>
                                 <circle class="ov-dot" cx="1136" cy="452" r="10"/>
-                                <g class="ov-pill" transform="translate(958,690)">
-                                    <rect width="160" height="44" rx="10"/>
-                                    <text x="14" y="29">HL · {{ st.tire_rl.state if st.get('tire_rl') else '–' }} kPa</text>
+                                <g class="ov-pill" transform="translate(958,684)">
+                                    <rect width="170" height="64" rx="10"/>
+                                    <text class="pv" x="85" y="28" text-anchor="middle">{{ st.tire_rl.state if st.get('tire_rl') else '–' }}</text>
+                                    <text class="pl" x="85" y="50" text-anchor="middle">hinten links</text>
                                 </g>
                             </g>
                             <g class="ov ov-ghost">
-                                <line class="ov-line" x1="700" y1="520" x2="700" y2="572"/>
-                                <circle class="ov-dot" cx="700" cy="520" r="10"/>
-                                <g class="ov-pill" transform="translate(620,570)">
-                                    <rect width="160" height="44" rx="10"/>
-                                    <text x="14" y="29">VR · {{ st.tire_fr.state if st.get('tire_fr') else '–' }} kPa</text>
+                                <line class="ov-line" x1="800" y1="652" x2="800" y2="690"/>
+                                <circle class="ov-dot" cx="800" cy="652" r="10"/>
+                                <g class="ov-pill" transform="translate(715,690)">
+                                    <rect width="170" height="64" rx="10"/>
+                                    <text class="pv" x="85" y="28" text-anchor="middle">{{ st.tire_fr.state if st.get('tire_fr') else '–' }}</text>
+                                    <text class="pl" x="85" y="50" text-anchor="middle">vorn rechts</text>
                                 </g>
-                                <line class="ov-line" x1="1210" y1="430" x2="1210" y2="482"/>
-                                <circle class="ov-dot" cx="1210" cy="430" r="10"/>
-                                <g class="ov-pill" transform="translate(1130,480)">
-                                    <rect width="160" height="44" rx="10"/>
-                                    <text x="14" y="29">HR · {{ st.tire_rr.state if st.get('tire_rr') else '–' }} kPa</text>
+                                <line class="ov-line" x1="1205" y1="650" x2="1205" y2="690"/>
+                                <circle class="ov-dot" cx="1205" cy="650" r="10"/>
+                                <g class="ov-pill" transform="translate(1120,690)">
+                                    <rect width="170" height="64" rx="10"/>
+                                    <text class="pv" x="85" y="28" text-anchor="middle">{{ st.tire_rr.state if st.get('tire_rr') else '–' }}</text>
+                                    <text class="pl" x="85" y="50" text-anchor="middle">hinten rechts</text>
                                 </g>
                             </g>
                         </svg>
-                        {# Overlay Heck: Ladeklappe (hinten rechts sichtbar) + Heckklappe #}
+                        {# Overlay Heck: Ladeklappe + Heckklappe, Werte deutsch #}
                         <svg id="overlayRear" class="car-overlay d-none" viewBox="0 0 1360 780"
                              aria-hidden="true" focusable="false">
-                            <line class="ov-line" x1="218" y1="359" x2="218" y2="218"/>
+                            <line class="ov-line" x1="218" y1="359" x2="218" y2="236"/>
                             <circle class="ov-dot" cx="218" cy="359" r="10"/>
-                            <g class="ov-pill" transform="translate(124,172)">
-                                <rect width="200" height="44" rx="10"/>
-                                <text x="14" y="29">Heckklappe · {{ st.deck_lid.state if st.get('deck_lid') else '–' }}</text>
+                            <g class="ov-pill" transform="translate(118,172)">
+                                <rect width="200" height="64" rx="10"/>
+                                <text class="pv" x="100" y="28" text-anchor="middle">{{ de_state(st.deck_lid.state) if st.get('deck_lid') else '–' }}</text>
+                                <text class="pl" x="100" y="50" text-anchor="middle">Heckklappe</text>
                             </g>
-                            <line class="ov-line" x1="592" y1="351" x2="742" y2="256"/>
+                            <line class="ov-line" x1="592" y1="351" x2="764" y2="274"/>
                             <circle class="ov-dot" cx="592" cy="351" r="10"/>
                             <g class="ov-pill" transform="translate(664,210)">
-                                <rect width="200" height="44" rx="10"/>
-                                <text x="14" y="29">Ladeklappe · {{ st.charge_flap.state if st.get('charge_flap') else '–' }}</text>
+                                <rect width="200" height="64" rx="10"/>
+                                <text class="pv" x="100" y="28" text-anchor="middle">{{ de_state(st.charge_flap.state) if st.get('charge_flap') else '–' }}</text>
+                                <text class="pl" x="100" y="50" text-anchor="middle">Ladeklappe</text>
                             </g>
                         </svg>
                         {% endif %}
@@ -117,7 +177,7 @@
                         <div class="card sensor-card">
                             <div class="card-body py-2 px-3 d-flex justify-content-between">
                                 <span class="text-body-secondary small">Ladeklappe</span>
-                                <span class="small">{{ st['charge_flap'].state }}</span>
+                                <span class="small">{{ de_state(st['charge_flap'].state) }}</span>
                             </div>
                         </div>
                         {% endif %}
@@ -125,7 +185,7 @@
                         <div class="card sensor-card">
                             <div class="card-body py-2 px-3 d-flex justify-content-between">
                                 <span class="text-body-secondary small">Heckklappe</span>
-                                <span class="small">{{ st['deck_lid'].state }}</span>
+                                <span class="small">{{ de_state(st['deck_lid'].state) }}</span>
                             </div>
                         </div>
                         {% endif %}
@@ -157,8 +217,8 @@
             <div class="col-6 col-md-4 col-lg-3">
                 <div class="card h-100">
                     <div class="card-body py-3">
-                        <div class="text-body-secondary small mb-1">{{ key | replace('_', ' ') | title }}</div>
-                        <div class="h5 mb-0">{{ val.state }}{% if val.unit %} <small class="text-body-secondary">{{ val.unit }}</small>{% endif %}</div>
+                        <div class="text-body-secondary small mb-1">{{ dlabel(key) }}</div>
+                        <div class="h5 mb-0">{{ dvalue(key, val.state) }}{% if val.unit %} <small class="text-body-secondary">{{ val.unit }}</small>{% endif %}</div>
                     </div>
                 </div>
             </div>
@@ -206,8 +266,8 @@
             <div class="panel kpi-card">
                 <div class="kpi-slot kpi-slot-top">&nbsp;</div>
                 <div class="kpi-slot kpi-slot-icon"><span class="kpi-chip {{ chip }}"><i class="bi {{ icon }}"></i></span></div>
-                <div class="kpi-slot kpi-slot-value">{{ val.state }}{% if val.unit %} <small class="text-body-secondary">{{ val.unit }}</small>{% endif %}</div>
-                <div class="kpi-slot kpi-slot-label">{{ k | replace('_', ' ') | title }}</div>
+                <div class="kpi-slot kpi-slot-value">{{ dvalue(k, val.state) }}{% if val.unit %} <small class="text-body-secondary">{{ val.unit }}</small>{% endif %}</div>
+                <div class="kpi-slot kpi-slot-label">{{ dlabel(k) }}</div>
             </div>
             {% endfor %}
         </div>
@@ -224,8 +284,8 @@
         <div class="col-6 col-md-4 col-lg-3">
             <div class="card h-100">
                 <div class="card-body py-3">
-                    <div class="text-body-secondary small mb-1">{{ key | replace('_', ' ') | title }}</div>
-                    <div class="h5 mb-0">{{ val.state }}{% if val.unit %} <small class="text-body-secondary">{{ val.unit }}</small>{% endif %}</div>
+                    <div class="text-body-secondary small mb-1">{{ dlabel(key) }}</div>
+                    <div class="h5 mb-0">{{ dvalue(key, val.state) }}{% if val.unit %} <small class="text-body-secondary">{{ val.unit }}</small>{% endif %}</div>
                 </div>
             </div>
         </div>

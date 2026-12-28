@@ -677,3 +677,9 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
   backdrop-filter: blur(4px);
 }
 .stage-btn:hover { color: #22d3ee; border-color: rgba(34, 211, 238, .55); }
+
+/* Overlay-Pills zweizeilig (Auftrag 28.12., Ueberarbeitung): grosser Wert
+   + deutscher Positionstext darunter, wie im Referenzbild — aber in
+   unsem Dark/Neon-Design statt Weiss-auf-Blau. */
+.car-overlay .ov-pill text.pv { font-size: 22px; font-weight: 700; fill: #e6edf3; }
+.car-overlay .ov-pill text.pl { font-size: 13px; fill: #8494a7; }

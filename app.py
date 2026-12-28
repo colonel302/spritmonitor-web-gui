@@ -35,6 +35,22 @@ import store
 
 app = Flask(__name__)
 
+# Deutsche Anzeigenamen fuer binaere Sensorzustaende (Auftrag 28.12.):
+# Templates zeigen "geschlossen"/"offen" statt "off"/"closed".
+_STATE_DE = {"on": "offen", "off": "geschlossen", "open": "offen",
+             "closed": "geschlossen"}
+app.jinja_env.globals["de_state"] = lambda s: _STATE_DE.get(s, s)
+
+
+@app.template_filter("de_dt")
+def _filter_de_dt(value):
+    """ISO-Zeitstempel (Connector) als deutsche Kurzform anzeigen,
+    z. B. 2026-12-29T07:30:00+01:00 -> 29.12.2026 07:30."""
+    try:
+        return datetime.fromisoformat(str(value)).strftime("%d.%m.%Y %H:%M")
+    except (ValueError, TypeError):
+        return value
+
 
 def _load_secret_key() -> str:
     """SECRET_KEY aus Env, sonst persistierte lokale Datei, sonst neu
