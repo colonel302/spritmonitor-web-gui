@@ -2,31 +2,33 @@
 (function() {
     'use strict';
 
-    // Ansicht vorne/hinten umschalten (Auftrag 28.12.): anfangs vorne,
-    // Umschaltung per Button-Gruppe; beide Bilder sind groessennormalisiert
-    // (Alpha-BBox gleich breit), damit das Auto nicht springt.
-    // Die Overlay-Marker (Reifen vorne, Klappen hinten) wechseln mit.
+    // Ansicht vorne/hinten umschalten (Auftrag 28.12.): die Hover-Steuerung
+    // auf dem Foto (Pfeile links/rechts) rotiert zwischen den beiden
+    // Ansichten; beide Bilder sind groessennormalisiert (Alpha-BBox gleich
+    // breit), damit das Auto nicht springt. Die Overlay-Marker (Reifen
+    // vorne, Klappen hinten) wechseln mit — bei eigenen Uploads rendert
+    // das Template keine Marker, der Toggling bleibt dann wirkungslos.
     (function() {
         var front = document.getElementById('carFront');
         var rear = document.getElementById('carRear');
         var ovF = document.getElementById('overlayFront');
         var ovR = document.getElementById('overlayRear');
-        var bF = document.getElementById('viewFront');
-        var bR = document.getElementById('viewRear');
-        if (!front || !rear || !bF || !bR) return;
+        var prev = document.getElementById('viewPrev');
+        var next = document.getElementById('viewNext');
+        if (!front || !rear || (!prev && !next)) return;
         function show(which) {
             var isFront = which === 'front';
             front.classList.toggle('d-none', !isFront);
             rear.classList.toggle('d-none', isFront);
             if (ovF) ovF.classList.toggle('d-none', !isFront);
             if (ovR) ovR.classList.toggle('d-none', isFront);
-            bF.classList.toggle('active', isFront);
-            bF.setAttribute('aria-pressed', String(isFront));
-            bR.classList.toggle('active', !isFront);
-            bR.setAttribute('aria-pressed', String(!isFront));
         }
-        bF.addEventListener('click', function() { show('front'); });
-        bR.addEventListener('click', function() { show('rear'); });
+        function current() {
+            return front.classList.contains('d-none') ? 'rear' : 'front';
+        }
+        function rotate() { show(current() === 'front' ? 'rear' : 'front'); }
+        if (prev) prev.addEventListener('click', rotate);
+        if (next) next.addEventListener('click', rotate);
     })();
 
     // History-Chart (SOC + Reichweite). Datenquelle: CSP-konformer

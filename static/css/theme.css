@@ -645,3 +645,35 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 
 /* Verlauf-Chart: feste Hoehe fuer maintainAspectRatio:false */
 .history-wrap { position: relative; height: 360px; }
+
+/* Fahrzeugbuehne: Hover-Steuerung (Auftrag 28.12.) — Pfeile rotieren
+   vorne/hinten, Stift oeffnet den Foto-Upload. Erscheinen bei Hover und
+   Fokus (Tastatur); auf Touch-Geraeten (kein Hover) dauerhaft sichtbar. */
+.car-stage .stage-controls {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  display: flex;
+  gap: 0.35rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease;
+}
+.car-stage:hover .stage-controls,
+.car-stage:focus-within .stage-controls { opacity: 1; pointer-events: auto; }
+@media (hover: none) { .car-stage .stage-controls { opacity: 1; pointer-events: auto; } }
+.stage-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1px solid rgba(148, 163, 184, .35);
+  border-radius: .55rem;
+  background: rgba(10, 15, 25, .72);
+  color: #c3cfd9;
+  font-size: 1rem;
+  line-height: 1;
+  backdrop-filter: blur(4px);
+}
+.stage-btn:hover { color: #22d3ee; border-color: rgba(34, 211, 238, .55); }

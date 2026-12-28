@@ -9,33 +9,54 @@
             <div class="card-body">
                 <h1 class="h5 mb-3"><i class="bi bi-image me-1"></i>Fahrzeugfoto</h1>
                 <p class="small text-body-secondary">
-                    Ein eigenes Foto hat Vorrang vor dem Spritmonitor-Bild —
-                    die Quelle bei Spritmonitor ist auf 150×150 px begrenzt
-                    und wirkt daher groß gerendert weich. Ohne eigenes Foto
-                    wird das Spritmonitor-Bild verwendet.
+                    Eigene Fotos haben Vorrang vor den mitgelieferten
+                    Renderings (ohne Kennzeichen) — eine Ansicht pro Bild,
+                    per Pfeil an der Fahrzeugansicht drehbar. Ohne Upload
+                    gelten die Defaults. JPG, PNG oder WebP, max. 8 MB.
                 </p>
-                {% if custom_photo_url %}
-                    <img src="{{ custom_photo_url }}" alt="Eigenes Fahrzeugfoto"
-                         class="img-fluid rounded mb-3" style="max-height: 240px; width: auto;">
+                {% if custom_photo_url or custom_photo_rear_url %}
+                    <div class="d-flex gap-2 mb-3">
+                        {% if custom_photo_url %}
+                        <div>
+                            <div class="small text-body-secondary mb-1">Vorne</div>
+                            <img src="{{ custom_photo_url }}" alt="Eigenes Fahrzeugfoto vorne"
+                                 class="img-fluid rounded" style="max-height: 160px; width: auto;">
+                        </div>
+                        {% endif %}
+                        {% if custom_photo_rear_url %}
+                        <div>
+                            <div class="small text-body-secondary mb-1">Hinten</div>
+                            <img src="{{ custom_photo_rear_url }}" alt="Eigenes Fahrzeugfoto hinten"
+                                 class="img-fluid rounded" style="max-height: 160px; width: auto;">
+                        </div>
+                        {% endif %}
+                    </div>
                     <form method="post" action="{{ url_for('settings_photo_delete') }}">
                         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
                         <button class="btn btn-sm btn-outline-danger">
-                            <i class="bi bi-trash me-1"></i>Eigenes Foto entfernen
+                            <i class="bi bi-trash me-1"></i>Eigene Fotos entfernen
                         </button>
                     </form>
                 {% else %}
-                    <p class="small opacity-75 mb-3">Aktuell: Spritmonitor-Bild.</p>
+                    <p class="small opacity-75 mb-3">Aktuell: mitgelieferte Renderings.</p>
                 {% endif %}
                 <form method="post" action="{{ url_for('settings_photo') }}"
                       enctype="multipart/form-data" class="mt-3">
                     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
                     <div class="mb-2">
-                        <label class="form-label small" for="photo">Neues Foto (JPG, PNG oder WebP, max. 8 MB)</label>
-                        <input type="file" id="photo" name="photo" class="form-control form-control-sm"
+                        <label class="form-label small" for="photo_front">Foto vorne</label>
+                        <input type="file" id="photo_front" name="photo_front"
+                               class="form-control form-control-sm"
+                               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small" for="photo_rear">Foto hinten</label>
+                        <input type="file" id="photo_rear" name="photo_rear"
+                               class="form-control form-control-sm"
                                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
                     </div>
                     <button class="btn btn-sm btn-primary">
-                        <i class="bi bi-upload me-1"></i>Foto hochladen
+                        <i class="bi bi-upload me-1"></i>Fotos hochladen
                     </button>
                 </form>
             </div>

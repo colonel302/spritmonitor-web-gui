@@ -883,7 +883,9 @@ def _index_context():
         plate_states=plates.GERMAN_STATES,
         plate_overrides=_load_plate_overrides().get(
             (vehicle.get("name") or "").strip().upper(), {}),
-        custom_photo_url=url_for("vehicle_photo") if _vehicle_photo_path() else None)
+        custom_photo_url=url_for("vehicle_photo") if _vehicle_photo_paths()[0] else None,
+        custom_photo_rear_url=url_for("vehicle_photo_rear")
+        if _vehicle_photo_paths()[1] else None)
 
 
 @app.route("/")
@@ -1383,20 +1385,51 @@ def _vehicle_photo_path() -> str | None:
     return None
 
 
-def _remove_vehicle_photos() -> None:
+def _vehicle_photo_one(view: str) -> str | None:
     for ext in PHOTO_EXTS:
+        p = os.path.join(DATA_DIR, f"vehicle-photo-{view}.{ext}")
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+def _vehicle_photo_paths() -> tuple:
+    """Eigenes Fahrzeugfoto paarweise (vorne/hinten, Auftrag 28.12.):
+    jedes Installers laedt sein Bild selbst hoch; das alte einzelne Foto
+    gilt als Front-Ansicht."""
+    front = _vehicle_photo_one("front") or _vehicle_photo_path()
+    return front, _vehicle_photo_one("rear")
+
+
+def _remove_vehicle_photos(view: str | None = None) -> None:
+    names = [f"vehicle-photo.{ext}" for ext in PHOTO_EXTS]
+    if view in (None, "front"):
+        names += [f"vehicle-photo-front.{ext}" for ext in PHOTO_EXTS]
+    if view in (None, "rear"):
+        names += [f"vehicle-photo-rear.{ext}" for ext in PHOTO_EXTS]
+    for name in names:
         try:
-            os.remove(os.path.join(DATA_DIR, f"vehicle-photo.{ext}"))
+            os.remove(os.path.join(DATA_DIR, name))
         except OSError:
             pass
 
 
 @app.route("/vehicle-photo")
 def vehicle_photo():
-    p = _vehicle_photo_path()
+    p = _vehicle_photo_paths()[0]
     if not p:
         abort(404)
     # no-store: nach einem Upload muss das neue Foto sofort sichtbar sein
+    resp = send_file(p)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.route("/vehicle-photo/rear")
+def vehicle_photo_rear():
+    p = _vehicle_photo_paths()[1]
+    if not p:
+        abort(404)
     resp = send_file(p)
     resp.headers["Cache-Control"] = "no-store"
     return resp
@@ -1407,29 +1440,41 @@ def settings_page():
     """Seite fuer Fahrzeugfoto-Upload und Passwort-Verwaltung (Menuepunkt)."""
     return render_template(
         "settings.html",
-        custom_photo_url=url_for("vehicle_photo") if _vehicle_photo_path() else None)
+        custom_photo_url=url_for("vehicle_photo") if _vehicle_photo_paths()[0] else None,
+        custom_photo_rear_url=url_for("vehicle_photo_rear")
+        if _vehicle_photo_paths()[1] else None)
 
 
 @app.route("/settings/photo", methods=["POST"])
 def settings_photo():
-    f = request.files.get("photo")
-    if not f or not f.filename:
-        flash("Keine Datei gewählt.", "error")
-    else:
+    # Auftrag 28.12.: paarweiser Upload (vorne/hinten) — jede Installation
+    # laedt ihr eigenes Bild hoch. Das alte einzelne Feld "photo" bleibt
+    # waertskompatibel und gilt als Front-Ansicht.
+    saved = []
+    for field, view in (("photo_front", "front"), ("photo_rear", "rear"),
+                        ("photo", "front")):
+        f = request.files.get(field)
+        if not f or not f.filename:
+            continue
         ext = f.filename.rsplit(".", 1)[-1].lower() if "." in f.filename else ""
         if ext not in PHOTO_EXTS:
             flash("Nur JPG, PNG oder WebP erlaubt.", "error")
-        else:
-            data = f.read()
-            if not data:
-                flash("Datei ist leer.", "error")
-            elif len(data) > PHOTO_MAX_BYTES:
-                flash("Datei zu gross (max. 8 MB).", "error")
-            else:
-                _remove_vehicle_photos()
-                with open(os.path.join(DATA_DIR, f"vehicle-photo.{ext}"), "wb") as fh:
-                    fh.write(data)
-                flash("Eigenes Fahrzeugfoto übernommen.", "success")
+            continue
+        data = f.read()
+        if not data:
+            flash("Datei ist leer.", "error")
+            continue
+        if len(data) > PHOTO_MAX_BYTES:
+            flash("Datei zu gross (max. 8 MB).", "error")
+            continue
+        _remove_vehicle_photos(view)
+        with open(os.path.join(DATA_DIR, f"vehicle-photo-{view}.{ext}"), "wb") as fh:
+            fh.write(data)
+        saved.append(view)
+    if saved:
+        flash("Eigenes Fahrzeugfoto übernommen.", "success")
+    else:
+        flash("Keine Datei gewählt.", "error")
     return redirect(url_for("settings_page"))
 
 

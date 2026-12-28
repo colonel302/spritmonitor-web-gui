@@ -10,40 +10,29 @@
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h2 class="h5 mb-0">Fahrzeugansicht</h2>
-                {% if custom_photo_url %}
-                {# Eigenes Foto (Upload unter Einstellungen) verdraengt die
-                   Render-Ansicht: Overlay-Marker koennen auf fremden Fotos
-                   nicht site-richtig platziert werden #}
-                <a class="btn btn-sm btn-outline-secondary"
-                   href="{{ url_for('settings_page') }}">
-                    <i class="bi bi-camera me-1"></i>Eigenes Foto</a>
-                {% else %}
-                <div class="btn-group btn-group-sm" role="group" aria-label="Ansicht wechseln">
-                    <button type="button" id="viewFront" class="btn btn-outline-primary active"
-                            aria-pressed="true">Vorne</button>
-                    <button type="button" id="viewRear" class="btn btn-outline-primary"
-                            aria-pressed="false">Hinten</button>
-                </div>
-                {% endif %}
             </div>
             <div class="row g-3">
                 {% set st = vehicle_status.status if vehicle_status and vehicle_status.status else {} %}
                 <div class="col-12 col-lg-8">
-                    {% if custom_photo_url %}
-                    <figure class="mb-0">
-                        <img src="{{ custom_photo_url }}" alt="Eigenes Fahrzeugfoto"
-                             class="img-fluid rounded car-photo">
-                    </figure>
-                    {% else %}
-                    <figure class="mb-0 position-relative">
+                    {# Auftrag 28.12.: Defaults = Renderings OHNE Kennzeichen;
+                       eigene Uploads (pro Ansicht, Stift an der Buehne) haben
+                       Vorrang. Overlay-Marker nur bei Default-Buehne, da sie
+                       auf fremden Fotos nicht site-richtig sitzen wuerden. #}
+                    {# Front = custom_photo_url (Paar-Front oder Legacy-Einzel-
+                       foto), hinten = custom_photo_rear_url #}
+                    {% set photo_front = custom_photo_url %}
+                    {% set photo_rear = custom_photo_rear_url %}
+                    {% set default_stage = not photo_front and not photo_rear %}
+                    <figure class="mb-0 position-relative car-stage">
                         <img id="carFront"
-                             src="{{ url_for('static', filename='img/cla-vorne.webp') }}?v={{ cache_key }}"
-                             alt="Mercedes-Benz CLA Shooting Brake, Frontansicht"
+                             src="{{ (photo_front or url_for('static', filename='img/cla-vorne.webp')) }}?v={{ cache_key }}"
+                             alt="Fahrzeugansicht vorne"
                              class="img-fluid rounded car-photo" loading="lazy">
                         <img id="carRear"
-                             src="{{ url_for('static', filename='img/cla-hinten.webp') }}?v={{ cache_key }}"
-                             alt="Mercedes-Benz CLA Shooting Brake, Heckansicht"
+                             src="{{ (photo_rear or url_for('static', filename='img/cla-hinten.webp')) }}?v={{ cache_key }}"
+                             alt="Fahrzeugansicht hinten"
                              class="img-fluid rounded car-photo d-none" loading="lazy">
+                        {% if default_stage %}
                         {# Overlay Front (Auftrag 28.12.): Reifendruck mit Fuehrungslinie
                            von der jeweiligen Radstelle; rechte (verdeckte) Seite gestrichelt
                            angedeutet. Koordinaten im normalisierten Canvas 1360x780. #}
@@ -94,8 +83,25 @@
                                 <text x="14" y="29">Ladeklappe · {{ st.charge_flap.state if st.get('charge_flap') else '–' }}</text>
                             </g>
                         </svg>
+                        {% endif %}
+                        {# Hover-Steuerung (Auftrag 28.12.): Pfeile rotieren
+                           zwischen vorne/hinten, Stift fuehrt zum Foto-Upload #}
+                        <div class="stage-controls">
+                            <button type="button" id="viewPrev" class="stage-btn"
+                                    aria-label="Ansicht drehen" title="Ansicht drehen">
+                                <i class="bi bi-chevron-left"></i>
+                            </button>
+                            <button type="button" id="viewNext" class="stage-btn"
+                                    aria-label="Ansicht drehen" title="Ansicht drehen">
+                                <i class="bi bi-chevron-right"></i>
+                            </button>
+                            <a class="stage-btn" href="{{ url_for('settings_page') }}#foto"
+                               aria-label="Eigenes Foto hochladen"
+                               title="Eigenes Foto hochladen">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </div>
                     </figure>
-                    {% endif %}
                 </div>
                 <div class="col-12 col-lg-4">
                     {# Sensoren (Auftrag 28.12.): Reifendruck steht jetzt als Marker
@@ -103,7 +109,7 @@
                     {% if st.get('tire_warning') and st.get('tire_warning').state == 'on' %}
                     <div class="alert alert-danger py-1 px-2 small mb-2">Reifenwarnung aktiv</div>
                     {% endif %}
-                    {% if not custom_photo_url %}
+                    {% if default_stage %}
                     <div class="text-body-secondary small mb-2">Reifendruck: Marker an der Frontansicht</div>
                     {% endif %}
                     <div class="d-flex flex-column gap-2">
