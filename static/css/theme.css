@@ -592,11 +592,12 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
   font-weight: 700;
   line-height: 1.25;
 }
-/* SOC-Wert: Zellen-Raster (Auftrag 28.12., 2. Nachzug): Zahl LINKS buendig
-   hinter dem Ladesymbol (die fruehere rechte Alignment-Spalte liess ~35px
-   Luecke), feste Spaltenbreite 4.5ch fuer den Worst Case "100,0"
-   (gemessen 4.40ch bei 1ch=8.625px/16px) — so steht das %-Zeichen bei
-   1-, 2- und 3-stelligen Angaben ueber alle Karten auf einer Linie. */
+/* SOC-Wert: Zellen-Raster (Auftrag 28.12., 3. Nachzug nach Excel-Vorlage
+   des Auftraggebers): die Zahl steht RECHTSbuendig in einer festen
+   4.5ch-Zelle (Worst Case "100,0" = 4.40ch bei 1ch=8.625px/16px), das
+   %-Zeichen sitzt in der unmittelbar folgenden fixen Spalte — dadurch
+   stehen alle %-Zeichen uebereinander UND die Zelle wirkt als Zelle
+   (rechter Zellenrand buendig am %), wie in der Excel-Vorlage. */
 .session-times .t-soc {
   font-weight: 400;
   display: inline-grid;
@@ -605,7 +606,7 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
   column-gap: .12em;
 }
 .session-times .t-soc .soc-num {
-  text-align: left;
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 .session-times .t-sep { color: var(--bs-secondary-color); }
