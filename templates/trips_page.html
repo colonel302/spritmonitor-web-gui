@@ -27,6 +27,65 @@
     </div>
     {% endif %}
 
+    {# Verbrauch pro Fahrt (Auftrag 28.12., Ideen-Screenshot 02): Balken mit
+       Breite = Strecke, Hoehe = kWh/100 km; Klick/Tap -> Detailkarte. #}
+    {% if trips_data and trips_data.trips %}
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <h2 class="h6 mb-0">Verbrauch pro Fahrt</h2>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Zeitraum" id="vp-range">
+                    <button type="button" class="btn btn-outline-secondary" data-days="14">14 Tage</button>
+                    <button type="button" class="btn btn-outline-secondary active" data-days="30">30 Tage</button>
+                    <button type="button" class="btn btn-outline-secondary" data-days="90">90 Tage</button>
+                    <button type="button" class="btn btn-outline-secondary" data-days="0">Alle</button>
+                </div>
+            </div>
+            <p class="small text-body-secondary mb-3">
+                Jeder Balken ist eine Fahrt: Breite = Strecke, Höhe = kWh/100 km.
+                Antippen (oder Tab + Enter) zeigt die Details.
+            </p>
+            <div class="row g-3">
+                <div class="col-12 col-lg-9">
+                    <div id="vp-chart" class="vp-chart"></div>
+                    <div id="vp-legend" class="small text-body-secondary mt-2 d-flex align-items-center flex-wrap"></div>
+                </div>
+                <div class="col-12 col-lg-3">
+                    <div id="vp-detail" class="card h-100"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Fahrkalender (Auftrag 28.12., Ideen-Screenshot 06): Heatmap Kilometer
+       pro Tag + Schnitt nach Wochentag + KPI-Zeile. #}
+    <div class="card mb-4">
+        <div class="card-body">
+            <h2 class="h6 mb-3">Fahrkalender</h2>
+            <div class="row g-2 mb-3" id="cal-kpi"></div>
+            <div class="row g-3">
+                <div class="col-12 col-lg-7">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <div class="h6 mb-2">Kilometer pro Tag</div>
+                            <div id="cal-chart" class="cal-chart mb-2"></div>
+                            <div id="cal-legend" class="small text-body-secondary d-flex align-items-center flex-wrap"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-lg-5">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <div class="h6 mb-2">Schnitt nach Wochentag</div>
+                            <div id="cal-weekday"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     {# Fahrt-Liste #}
     <div class="card">
         <div class="card-header">
@@ -79,4 +138,6 @@
         </div>
     </div>
 </div>
+<script type="application/json" id="trips-data">{{ trips_data | tojson }}</script>
+<script src="{{ url_for('static', filename='js/app-trips.js') }}?v={{ cache_key }}" defer></script>
 {% endblock %}

@@ -164,3 +164,147 @@
         }
     });
 })();
+// ---------------------------------------------------------------------
+// SOC-Band + Lade-KPI (Auftrag 28.12., Ideen-Screenshot 05):
+// Stundenmittel-Linie + Spannenflaeche aus /vehicle/history; KPI-Zeile
+// aus dem Session-Archiv. Daten als JSON-Bloege (CSP-konform).
+// ---------------------------------------------------------------------
+(function() {
+    'use strict';
+    function readJson(id) {
+        var el = document.getElementById(id);
+        if (!el) return null;
+        try { return JSON.parse(el.textContent); } catch (e) { return null; }
+    }
+    function fmt(v, dec) {
+        if (v === null || v === undefined || !isFinite(v)) return '—';
+        return v.toFixed(dec === undefined ? 1 : dec).replace('.', ',');
+    }
+    function thousand(v) {
+        return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+    function dmy(iso) {
+        var d = new Date(iso);
+        if (isNaN(d)) return '—';
+        return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.';
+    }
+
+    var hist = readJson('charges-history') || {};
+    var sessions = readJson('sessions-data') || [];
+    // Serien-Keys sind Entity-IDs (z. B. sensor.auto_..._soc): SOC-Serie
+    // ueber Key-Erkennung finden, nicht ueber einen festen Namen.
+    var socKey = Object.keys(hist.series || {}).find(function(k) {
+        return /soc|state_of_charge/i.test(k);
+    });
+    var series = socKey ? (hist.series[socKey] || []) : [];
+
+    // --- KPI-Zeile
+    var kpi = document.getElementById('chg-kpi');
+    if (kpi && sessions.length) {
+        var totalKwh = 0, days = {}, dcDays = 0, maxPow = 0, maxPowDate = '';
+        var firstIso = null;
+        sessions.forEach(function(s) {
+            if (s.kwh) totalKwh += parseFloat(s.kwh) || 0;
+            var d = new Date(s.start_time);
+            if (isNaN(d)) return;
+            if (!firstIso || d < new Date(firstIso)) firstIso = s.start_time;
+            days[d.toDateString()] = true;
+            var fast = s.charge_type === 'dc' || (parseFloat(s.avg_power_kw) || 0) >= 50;
+            if (fast) dcDays += 1;
+            var p = parseFloat(s.avg_power_kw) || 0;
+            if (p > maxPow) { maxPow = p; maxPowDate = dmy(s.start_time); }
+        });
+        var socVals = series.map(function(p) { return parseFloat(p[1]); })
+            .filter(function(v) { return isFinite(v); });
+        var minSoc = socVals.length ? Math.min.apply(null, socVals) : null;
+        kpi.innerHTML =
+            '<div class="col-6 col-md-3"><div class="display-6 fw-bold mb-0">' +
+            thousand(totalKwh) + ' <small class="text-body-secondary">kWh</small></div>' +
+            '<div class="small text-body-secondary">geladen seit ' + dmy(firstIso) + '</div></div>' +
+            '<div class="col-6 col-md-3"><div class="display-6 fw-bold mb-0">' +
+            Object.keys(days).length + '</div>' +
+            '<div class="small text-body-secondary">Ladetage, davon ' + dcDays + ' mit Schnellladen</div></div>' +
+            '<div class="col-6 col-md-3"><div class="display-6 fw-bold mb-0">' +
+            fmt(maxPow, 0) + ' <small class="text-body-secondary">kW</small></div>' +
+            '<div class="small text-body-secondary">höchste Session-Ø-Leistung, ' + maxPowDate + '</div></div>' +
+            '<div class="col-6 col-md-3"><div class="display-6 fw-bold mb-0">' +
+            (minSoc === null ? '—' : fmt(minSoc, 0)) + ' <small class="text-body-secondary">%</small></div>' +
+            '<div class="small text-body-secondary">tiefster Ladestand in 14 Tagen</div></div>';
+    }
+
+    // --- SOC-Band (Stundenmittel + Spanne)
+    var canvas = document.getElementById('socBandChart');
+    if (!canvas || !series.length || typeof Chart === 'undefined') return;
+    var buckets = {};
+    series.forEach(function(p) {
+        var d = new Date(p[0]);
+        var v = parseFloat(p[1]);
+        if (isNaN(d) || !isFinite(v)) return;
+        var key = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate() + '-' + d.getHours();
+        (buckets[key] = buckets[key] || []).push(v);
+    });
+    var keys = Object.keys(buckets).sort();
+    var labels = [], mean = [], maxs = [], mins = [];
+    keys.forEach(function(k) {
+        var vals = buckets[k];
+        var s = vals.reduce(function(a, b) { return a + b; }, 0);
+        // Key-Format oben: J-M-D-H -> fuer Label zurueckuebersetzen
+        var parts = k.split('-');
+        var dt = new Date(+parts[0], +parts[1], +parts[2], +parts[3]);
+        labels.push(('0' + dt.getDate()).slice(-2) + '.' + ('0' + (dt.getMonth() + 1)).slice(-2) + '.' +
+            ('0' + dt.getHours()).slice(-2) + 'h');
+        mean.push(s / vals.length);
+        maxs.push(Math.max.apply(null, vals));
+        mins.push(Math.min.apply(null, vals));
+    });
+    var ctx = canvas.getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                { label: 'Stundenmittel', data: mean, borderColor: '#22d3ee',
+                  backgroundColor: '#22d3ee', borderWidth: 2, pointRadius: 0,
+                  pointHoverRadius: 4, tension: 0.3, fill: false, yAxisID: 'y' },
+                { label: 'Maximum', data: maxs, borderColor: 'rgba(34,211,238,0.35)',
+                  backgroundColor: 'rgba(34,211,238,0.16)', borderWidth: 1,
+                  pointRadius: 0, tension: 0.3, fill: '+1', yAxisID: 'y' },
+                { label: 'Minimum', data: mins, borderColor: 'rgba(34,211,238,0.35)',
+                  borderWidth: 1, pointRadius: 0, tension: 0.3, fill: false, yAxisID: 'y' }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(10, 15, 25, 0.94)',
+                    borderColor: 'rgba(34, 211, 238, 0.35)', borderWidth: 1,
+                    titleColor: '#e6edf3', bodyColor: '#c3cfd9', padding: 10,
+                    callbacks: {
+                        label: function(c) {
+                            return c.dataset.label + ': ' + fmt(c.parsed.y, 0) + ' %';
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { color: 'rgba(148, 163, 184, 0.10)' },
+                    border: { display: false },
+                    ticks: { color: '#8494a7', font: { size: 10 },
+                        maxRotation: 0, autoSkip: true, maxTicksLimit: 10 }
+                },
+                y: {
+                    type: 'linear', min: 0, max: 100,
+                    grid: { color: 'rgba(148, 163, 184, 0.10)' },
+                    border: { display: false },
+                    ticks: { color: '#8494a7', font: { size: 10 },
+                        callback: function(v) { return v + ' %'; } }
+                }
+            }
+        }
+    });
+})();

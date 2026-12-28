@@ -347,33 +347,68 @@ MOCK_VEHICLE_STATUS = {
     },
 }
 
-MOCK_VEHICLE_HISTORY = {
-    "days": 14,
-    "series": {
-        "sensor.auto_en_bw_33e_state_of_charge": [
-            ["2026-12-27T00:00:00+01:00", 78], ["2026-12-27T06:00:00+01:00", 65],
-            ["2026-12-27T12:00:00+01:00", 52], ["2026-12-27T18:00:00+01:00", 41],
-            ["2026-12-28T00:00:00+01:00", 28], ["2026-12-28T06:00:00+01:00", 18],
-            ["2026-12-28T12:00:00+01:00", 14],
-        ],
-        "sensor.auto_en_bw_33e_range_electric": [
-            ["2026-12-27T00:00:00+01:00", 276], ["2026-12-27T12:00:00+01:00", 183],
-            ["2026-12-28T00:00:00+01:00", 98], ["2026-12-28T12:00:00+01:00", 68],
-        ],
-    },
-}
+def _build_mock_history() -> dict:
+    """Mock-Verlauf fuer dev-Alpha: 14 Tage im 30-Minuten-Takt mit
+    Fahrt-Abfaellen und Sprung-Ladeereignissen, damit das SOC-Band auf
+    /charges (Linie + Spannenflaeche) eine sichtbare Breite hat.
+    Seed-Reihe fuer Reproduzierbarkeit."""
+    import random
+    rng = random.Random(20261228)
+    now = datetime.now(TZ)
+    t = (now - timedelta(days=14)).replace(hour=0, minute=0, second=0,
+                                           microsecond=0)
+    soc = 82.0
+    soc_pts: list[list] = []
+    rng_pts: list[list] = []
+    step = 0
+    while t <= now:
+        hour = t.hour
+        #tagsueber fahren (Abfall), nachts stehen; Pendler-Fenster mit
+        #staerkerem Abfall, damit das Stunden-Spannenband Breite hat;
+        #Ladesprung alle 2 Tage
+        drop = 0.5 if hour in (8, 9, 16, 17) else (0.12 if 7 <= hour < 22 else 0.02)
+        soc = max(8.0, soc - drop + rng.uniform(-0.4, 0.4))
+        if step % 96 == 48 and soc < 50:  # alle 2 Tage, Ladesprung
+            soc = min(90.0, soc + 12.0)
+        soc_pts.append([t.isoformat(), round(soc, 1)])
+        rng_pts.append([t.isoformat(), round(soc * 3.5)])
+        t += timedelta(minutes=30)
+        step += 1
+    return {"days": 14, "series": {
+        "sensor.auto_en_bw_33e_state_of_charge": soc_pts,
+        "sensor.auto_en_bw_33e_range_electric": rng_pts,
+    }}
 
-MOCK_TRIPS = {
-    "trips": [
-        {"start": "2026-12-27T08:15:00+01:00", "end": "2026-12-27T09:02:00+01:00",
-         "km": 12.3, "minutes": 47, "kwh": 2.1, "kwh100": 17.1, "avg_speed": 15.7},
-        {"start": "2026-12-27T14:30:00+01:00", "end": "2026-12-27T15:15:00+01:00",
-         "km": 18.7, "minutes": 45, "kwh": 3.4, "kwh100": 18.2, "avg_speed": 24.9},
-        {"start": "2026-12-28T07:45:00+01:00", "end": "2026-12-28T08:30:00+01:00",
-         "km": 22.1, "minutes": 45, "kwh": 4.2, "kwh100": 19.0, "avg_speed": 29.5},
-    ],
-    "active": {},
-}
+
+MOCK_VEHICLE_HISTORY = _build_mock_history()
+
+def _build_mock_trips() -> dict:
+    """Mock-Fahrten fuer die Fahrzeug-/Fahrten-Seiten (dev-Alpha): feste
+    Seed-Reihe ueber ~10 Wochen, damit Verbrauch-pro-Fahrt und
+    Fahrkalender mit realistischer Dichte testbar sind."""
+    import random
+    rng = random.Random(20261228)
+    trips = []
+    today = datetime.now(TZ).replace(hour=0, minute=0, second=0, microsecond=0)
+    for back in range(70, -1, -1):
+        day = today - timedelta(days=back)
+        for _ in range(rng.choice([0, 1, 1, 2, 2, 3])):
+            start = day + timedelta(hours=rng.randint(7, 18),
+                                    minutes=rng.randint(0, 59))
+            minutes = rng.randint(12, 95)
+            km = round(rng.uniform(6, 120), 1)
+            kwh100 = round(rng.uniform(15.5, 28.5), 1)
+            trips.append({
+                "start": start.isoformat(),
+                "end": (start + timedelta(minutes=minutes)).isoformat(),
+                "km": km, "minutes": minutes,
+                "kwh": round(km * kwh100 / 100, 2), "kwh100": kwh100,
+                "avg_speed": round(km / minutes * 60, 1),
+            })
+    return {"trips": trips, "active": {}}
+
+
+MOCK_TRIPS = _build_mock_trips()
 
 
 def _battery_capacity_kwh(vehicle: dict | None) -> float:
@@ -945,6 +980,9 @@ def trips_page():
 def charges_page():
     """Ladekurven je Session (Auftrag 28.12., dev-Alpha)."""
     ctx = _index_context()
+    # SOC-Verlauf fuer das Stundenmittel-/Spannenband (Auftrag 28.12.)
+    hist = api_request("/vehicle/history?days=14")
+    ctx["charges_history"] = hist if "error" not in hist else {}
     # Kurven werden client-seitig fuer einzelne Sessions nachgeladen
     return render_template("charges_page.html", **ctx)
 

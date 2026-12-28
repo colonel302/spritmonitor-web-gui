@@ -683,3 +683,13 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
    unsem Dark/Neon-Design statt Weiss-auf-Blau. */
 .car-overlay .ov-pill text.pv { font-size: 22px; font-weight: 700; fill: #e6edf3; }
 .car-overlay .ov-pill text.pl { font-size: 13px; fill: #8494a7; }
+
+/* Fahrten: Verbrauch-pro-Fahrt-Chart + Fahrkalender (Auftrag 28.12.) */
+.vp-chart svg, .cal-chart svg { width: 100%; height: auto; display: block; }
+.vp-bar { cursor: pointer; }
+.vp-bar:hover { opacity: .85; }
+.vp-swatch {
+  display: inline-block; width: .8em; height: .8em; border-radius: .2em;
+  margin-right: .4em; vertical-align: -1px;
+}
+.cal-bar { height: .7rem; border-radius: .35rem; background: #2b7f96; }

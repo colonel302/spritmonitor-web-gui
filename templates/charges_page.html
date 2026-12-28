@@ -9,6 +9,26 @@
         Ladekurven werden client-seitig für einzelne Sessions nachgeladen (Power + SOC über das Session-Fenster).
     </div>
 
+    {# Laden: KPI-Zeile + SOC-Band der letzten 14 Tage (Auftrag 28.12.,
+       Ideen-Screenshot 05): Linie = Stundenmittel, Flaeche = Spanne je
+       Stunde. Daten: #charges-history (Connector /vehicle/history) und
+       #sessions-data (Session-Archiv fuer die KPI-Zeile). #}
+    <div class="card mb-4">
+        <div class="card-body">
+            <h2 class="h6 mb-3">Laden</h2>
+            <div class="row g-2 mb-3" id="chg-kpi"></div>
+            <div class="card">
+                <div class="card-body">
+                    <div class="h6 mb-1">Ladestand der letzten 14 Tage</div>
+                    <p class="small text-body-secondary mb-2">Linie = Stundenmittel, Fläche = Spanne je Stunde</p>
+                    <div style="position: relative; height: 320px;">
+                        <canvas id="socBandChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {# Session-Auswahl #}
     <div class="card mb-4">
         <div class="card-body">
@@ -39,5 +59,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script type="application/json" id="charges-history">{{ charges_history | tojson }}</script>
+<script type="application/json" id="sessions-data">{{ sessions | tojson }}</script>
 <script src="{{ url_for('static', filename='js/app-charges.js') }}?v={{ cache_key }}" defer></script>
 {% endblock %}

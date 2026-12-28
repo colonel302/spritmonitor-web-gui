@@ -66,8 +66,10 @@
         return g;
     }
 
-    // SOC-Serie (falls vorhanden)
-    const socKey = Object.keys(historyData.series).find(k => k.includes('state_of_charge'));
+    // SOC-Serie (falls vorhanden): Key ist eine Entity-ID (z. B.
+    // sensor.auto_..._soc), nicht der interne Name — daher Erkennung
+    // ueber Key-Muster (Auftrag 28.12., Fix nach Lade-Seite).
+    const socKey = Object.keys(historyData.series).find(k => /soc|state_of_charge/i.test(k));
     if (socKey) {
         datasets.push({
             label: 'SOC (%)',
