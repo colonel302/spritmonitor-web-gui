@@ -4,11 +4,14 @@ Der Changelog beschreibt immer nur die **aktuellste** Version.
 Die Pre-Release-Historie (26.12.x-alpha) ist archiviert und wird im Repo
 nicht mehr gefuehrt.
 
-## 26.12.19 — Release (28.12.2026)
+## 26.12.20 — Release (28.12.2026)
 
-- **Cache-Key für die gerenderten JS-Routen** — `/js/app-common.js` und
-  `/js/app-index.js` wurden ohne `?v=`-Schlüssel eingebunden; zusammen mit
-  dem widersprüchlichen `max-age=86400` im `_serve_js`-Header (überschrieben
-  vom `after_request`-Hook auf `no-store`) war die Auslieferung der
-  Browser-Caches schwer nachvollziehbar. Jetzt: alle Asset-URLs tragen den
-  Git-SHA-Cache-Key, `_serve_js` setzt keinen eigenen Cache-Header mehr.
+- **Donut-Segmente mit geraden Enden, vereinheitlichte Nähte** — Die
+  gerundeten Bogenenden (`borderRadius: 4`) bildeten an den Nähten
+  Rundungs-Bueler und bei Vollkreis-Bögen einen Rundungsübergang bei
+  12 Uhr, den einzelne Browser-Engines als Kerbe rasterisieren
+  („Zwischenraum kaum vorhanden"). Beide Donuts zeichnen jetzt gerade
+  radiale Schnitte (`borderRadius: 0`); das Naht-Löschband exakt über
+  die Ringdicke (kein dunkler Schlitz über den Glow-Rand hinaus an den
+  Teilstück-Enden) und die `destination-out`-Strafe schaltet geerbte
+  Schatten explizit ab. Einkategorie-Ringe schließen jetzt vollständig.

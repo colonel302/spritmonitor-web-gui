@@ -250,6 +250,12 @@
                     if (arcs.length < 2) return;
                     ctx.save();
                     ctx.globalCompositeOperation = 'destination-out';
+                    // Glow-Shadow explizit abschalten: die Loeschstrafe darf
+                    // nicht von einer geerbten shadowBlur-Statushaengigkeit
+                    // abhaengig sein (Browser-Engines composen Schatten bei
+                    // destination-out unterschiedlich)
+                    ctx.shadowBlur = 0;
+                    ctx.shadowColor = 'transparent';
                     ctx.lineWidth = 5;
                     ctx.lineCap = 'butt';
                     ctx.strokeStyle = 'rgba(0,0,0,1)'; // nur das Alpha zaehlt
@@ -257,6 +263,9 @@
                         const a = el.endAngle; // Naht = Ende == Beginn des naechsten
                         const cos = Math.cos(a), sin = Math.sin(a);
                         ctx.beginPath();
+                        // Band exakt ueber die Ringdicke: weder keilfoermig
+                        // (Proportionalitaets-Fehler von 'spacing') noch als
+                        // dunkler Schlitz ueber den Glow-Rand hinaus
                         ctx.moveTo(el.x + cos * el.innerRadius, el.y + sin * el.innerRadius);
                         ctx.lineTo(el.x + cos * el.outerRadius, el.y + sin * el.outerRadius);
                         ctx.stroke();
@@ -469,10 +478,12 @@
                     backgroundColor: statusGradient,
                     hoverBackgroundColor: (ctx) => brighten(PAL[statusPalKey(ctx.dataIndex)].base),
                     // Nahte gleich breit via donutSeamPlugin (Auftrag 28.12.):
-                    // 'spacing' war proportional zum Bogen und radial keilfoermig
+                    // 'spacing' war proportional zum Bogen und radial keilfoermig;
+                    // gerade Keil-Enden (borderRadius 0), damit an den Nahten
+                    // keine Rundungs-Bueler/Uebergaenge stehen (Auftrag 28.12.)
                     borderWidth: 0,
                     borderColor: 'transparent',
-                    borderRadius: 4,
+                    borderRadius: 0,
                     hoverOffset: 8
                 }]
             },
@@ -513,10 +524,11 @@
                     neonBase: ['green', 'orange'],
                     backgroundColor: donutGradient,
                     hoverBackgroundColor: (ctx) => brighten(PAL[ctx.dataIndex === 0 ? 'green' : 'orange'].base),
-                    // wie statusChart: Nahte via donutSeamPlugin (Auftrag 28.12.)
+                    // wie statusChart: Nahte via donutSeamPlugin (Auftrag 28.12.),
+                    // gerade Keil-Enden (borderRadius 0)
                     borderWidth: 0,
                     borderColor: 'transparent',
-                    borderRadius: 4,
+                    borderRadius: 0,
                     hoverOffset: 8
                 }]
             },
