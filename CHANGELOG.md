@@ -4,13 +4,11 @@ Der Changelog beschreibt immer nur die **aktuellste** Version.
 Die Pre-Release-Historie (26.12.x-alpha) ist archiviert und wird im Repo
 nicht mehr gefuehrt.
 
-## 26.12.18 — Release (28.12.2026)
+## 26.12.19 — Release (28.12.2026)
 
-- **SOC-Werte rechtsbündig am %-Zeichen** — Die SOC-Zelle der Karten-
-  Kopfzeile war ein Fixbreiten-Flex mit linksbündigem Text: das
-  %-Zeichen (und damit der Wert) verschob weiterhin mit der
-  Stellenzahl (6,0 vs. 100,0). Die Zelle ist jetzt ein 3-Spalten-Raster:
-  Zahl rechtsbündig in fester Zellenbreite (tabellarische Ziffern =
-  eine Spalte pro Ziffer), dahinter feste Spalten für %-Zeichen und
-  Herkunftspunkt — Ziffern, %-Zeichen und Punkt bleiben unabhängig vom
-  Wert auf einer Linie.
+- **Cache-Key für die gerenderten JS-Routen** — `/js/app-common.js` und
+  `/js/app-index.js` wurden ohne `?v=`-Schlüssel eingebunden; zusammen mit
+  dem widersprüchlichen `max-age=86400` im `_serve_js`-Header (überschrieben
+  vom `after_request`-Hook auf `no-store`) war die Auslieferung der
+  Browser-Caches schwer nachvollziehbar. Jetzt: alle Asset-URLs tragen den
+  Git-SHA-Cache-Key, `_serve_js` setzt keinen eigenen Cache-Header mehr.
