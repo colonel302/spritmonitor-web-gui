@@ -592,20 +592,20 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
   font-weight: 700;
   line-height: 1.25;
 }
-/* SOC-Wert: Zellen-Raster — Spalten content-breit (Auftrag 28.12.,
-   Nachzug): die fruehere feste 3,4em-Spalte fuer die Zahl lies zwischen
-   Ladesymbol und Zahl eine grosse Luecke; da hoechstens 3 Vorkommastellen
-   vorkommen, wird die Zahl jetzt direkt hinter das Symbol gesetzt.
-   Tabellarische Ziffern bleiben erhalten. */
+/* SOC-Wert: Zellen-Raster (Auftrag 28.12., 2. Nachzug): Zahl LINKS buendig
+   hinter dem Ladesymbol (die fruehere rechte Alignment-Spalte liess ~35px
+   Luecke), feste Spaltenbreite 4.5ch fuer den Worst Case "100,0"
+   (gemessen 4.40ch bei 1ch=8.625px/16px) — so steht das %-Zeichen bei
+   1-, 2- und 3-stelligen Angaben ueber alle Karten auf einer Linie. */
 .session-times .t-soc {
   font-weight: 400;
   display: inline-grid;
-  grid-template-columns: auto auto auto;
+  grid-template-columns: 4.5ch auto auto;
   align-items: center;
   column-gap: .12em;
 }
 .session-times .t-soc .soc-num {
-  text-align: right;
+  text-align: left;
   font-variant-numeric: tabular-nums;
 }
 .session-times .t-sep { color: var(--bs-secondary-color); }
