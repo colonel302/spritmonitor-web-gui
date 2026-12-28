@@ -2,8 +2,14 @@
 (function() {
     'use strict';
 
-    // History-Chart (SOC + Reichweite)
-    const historyData = window.__VEHICLE_HISTORY__ || {};
+    // History-Chart (SOC + Reichweite). Datenquelle: CSP-konformer
+    // JSON-Daten-Block #vehicle-history (Fallback: window-Variable).
+    var historyData = null;
+    var el = document.getElementById('vehicle-history');
+    if (el) {
+        try { historyData = JSON.parse(el.textContent); } catch (e) { historyData = null; }
+    }
+    if (!historyData) historyData = window.__VEHICLE_HISTORY__ || {};
     if (!historyData.series) return;
 
     const canvas = document.getElementById('historyChart');

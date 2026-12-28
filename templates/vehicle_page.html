@@ -4,10 +4,27 @@
 <div class="container-fluid px-0">
     <h1 class="mb-4"><i class="bi bi-car-front me-2"></i>Fahrzeug</h1>
 
-    {# 3D-Ansicht (stilisierte Limousine, Three.js procedural) #}
+    {# Fahrzeug-Fotos (Auftrag 28.12.: 3D-Modell verworfen, echte Ansichten) #}
     <div class="card mb-4">
-        <div class="card-body p-0">
-            <div id="vehicle-3d" style="height: 400px; background: #0f1117; border-radius: 8px;"></div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <figure class="mb-0">
+                        <img src="{{ url_for('static', filename='img/cla-vorne.jpg') }}?v={{ cache_key }}"
+                             alt="Mercedes-Benz CLA Shooting Brake, Frontansicht"
+                             class="img-fluid rounded" loading="lazy">
+                        <figcaption class="text-body-secondary small mt-2 text-center">Vorne</figcaption>
+                    </figure>
+                </div>
+                <div class="col-12 col-md-6">
+                    <figure class="mb-0">
+                        <img src="{{ url_for('static', filename='img/cla-hinten.jpg') }}?v={{ cache_key }}"
+                             alt="Mercedes-Benz CLA Shooting Brake, Heckansicht"
+                             class="img-fluid rounded" loading="lazy">
+                        <figcaption class="text-body-secondary small mt-2 text-center">Hinten</figcaption>
+                    </figure>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -89,9 +106,8 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='vendor/js/three.min.js') }}?v={{ cache_key }}"></script>
-<script src="{{ url_for('static', filename='vendor/js/OrbitControls.js') }}?v={{ cache_key }}"></script>
-<script src="{{ url_for('static', filename='js/app-vehicle-data.js') }}?v={{ cache_key }}"></script>
+{# Historie als Daten-Block (CSP-konform: kein Inline-Script, wird von
+   app-vehicle.js per JSON.parse gelesen) #}
+<script type="application/json" id="vehicle-history">{{ vehicle_history | tojson }}</script>
 <script src="{{ url_for('static', filename='js/app-vehicle.js') }}?v={{ cache_key }}" defer></script>
-<script src="{{ url_for('static', filename='js/app-vehicle-3d.js') }}?v={{ cache_key }}" defer></script>
 {% endblock %}
