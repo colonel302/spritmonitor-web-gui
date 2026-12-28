@@ -228,50 +228,6 @@
         };
         Chart.register(neonHaloPlugin);
 
-        // Einheitliche Donut-Naehte als REINE GEOMETRIE (Auftrag 28.12.,
-        // Nachzug 26.12.22): jeder Bogen wird beidseitig um delta/2 verkuert,
-        // delta = 5px / Mittelradius — gleiche Naht an jeder Naht, unabhaengig
-        // von den Nachbarn (der alte Chart.js-'spacing' war proportional zum
-        // eigenen Bogen). Keine destination-out-Loeschstrahlung: deren
-        // Compositing-Kante erzeugte in manchen Browser-Engines dunkle Saeume
-        // an den Keil-Kanten (Auftrag 28.12.). Die Naht ist jetzt ein
-        // normaler transparenter Streifen mit regulärem Anti-Aliasing.
-        // Ein Einzelbogen = geschlossener Ring ohne Naht.
-        // WICHTIG (26.12.22): die Basiswinkel werden einmal pro Update in
-        // afterDatasetsUpdate festgehalten und in beforeDatasetsDraw ABSOLUT
-        // angewendet. Vorher wurde bei JEDEM Redraw (Hover, Tooltip, Resize)
-        // zusaetzlich verkuert — nach ~26 Redraws war der kleinere Bogen auf
-        // null geschrumpft (AC-Keil unsichtbar, Auftrag 28.12.).
-        const donutSeamPlugin = {
-            id: 'donutSeam',
-            afterDatasetsUpdate(chart) {
-                chart.data.datasets.forEach((ds, di) => {
-                    const meta = chart.getDatasetMeta(di);
-                    if (meta.type !== 'doughnut' || meta.hidden || !meta.data) return;
-                    for (const el of meta.data) {
-                        el._seamBase = el && el.endAngle - el.startAngle > 5e-4
-                            ? { s: el.startAngle, e: el.endAngle }
-                            : null;
-                    }
-                });
-            },
-            beforeDatasetsDraw(chart) {
-                chart.data.datasets.forEach((ds, di) => {
-                    const meta = chart.getDatasetMeta(di);
-                    if (meta.type !== 'doughnut' || meta.hidden || !meta.data) return;
-                    const arcs = meta.data.filter(el => el && el._seamBase);
-                    if (arcs.length < 2) return;
-                    const a0 = arcs[0];
-                    const delta = 5 / ((a0.innerRadius + a0.outerRadius) / 2);
-                    for (const el of arcs) {
-                        el.startAngle = el._seamBase.s + delta / 2;
-                        el.endAngle = el._seamBase.e - delta / 2;
-                    }
-                });
-            }
-        };
-        Chart.register(donutSeamPlugin);
-
         window.kwhChart = new Chart(document.getElementById('kwhChart'), {
             type: 'bar',
             data: {
@@ -473,13 +429,18 @@
                     neonBase: chartStatusKeys.map((_, i) => statusPalKey(i)),
                     backgroundColor: statusGradient,
                     hoverBackgroundColor: (ctx) => brighten(PAL[statusPalKey(ctx.dataIndex)].base),
-                    // Nahte gleich breit via donutSeamPlugin (Auftrag 28.12.):
-                    // 'spacing' war proportional zum Bogen und radial keilfoermig;
-                    // gerade Keil-Enden (borderRadius 0), damit an den Nahten
-                    // keine Rundungs-Bueler/Uebergaenge stehen (Auftrag 28.12.)
+                    // Nahte via natives Chart.js-'spacing' (Auftrag 28.12.,
+                    // Rueckkehr zum Anfangs-Mechanismus): draw-time-Inset pro
+                    // Bogenende, radial parallel, Glow unangetastet, nichts
+                    // nachgemalt. Gerundete Enden (borderRadius 4) lassen im
+                    // Nahtabstand einen sichtbaren Kern uebrig (bei geraden
+                    // Enden fuellt der Glow die Luecke zu). Einzelbogen:
+                    // Vollkreis-Zweig von Chart.js ignoriert das Inset =>
+                    // geschlossener Ring ohne Kerbe (verifiziert).
                     borderWidth: 0,
                     borderColor: 'transparent',
-                    borderRadius: 0,
+                    borderRadius: 4,
+                    spacing: 5,
                     hoverOffset: 8
                 }]
             },
@@ -520,11 +481,12 @@
                     neonBase: ['green', 'orange'],
                     backgroundColor: donutGradient,
                     hoverBackgroundColor: (ctx) => brighten(PAL[ctx.dataIndex === 0 ? 'green' : 'orange'].base),
-                    // wie statusChart: Nahte via donutSeamPlugin (Auftrag 28.12.),
-                    // gerade Keil-Enden (borderRadius 0)
+                    // wie statusChart: natives 'spacing' 7 + gerundete Enden
+                    // (donutSpacingPlugin schaltet bei 1 Bogen auf 0 ab)
                     borderWidth: 0,
                     borderColor: 'transparent',
-                    borderRadius: 0,
+                    borderRadius: 4,
+                    spacing: 5,
                     hoverOffset: 8
                 }]
             },
