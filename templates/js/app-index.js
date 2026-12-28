@@ -633,7 +633,7 @@
                                        afterBody: (items) => {
                                            const p = per[items[0].dataIndex];
                                            return p && p.dsoc
-                                               ? `Ladung: ΔSOC ${p.dsoc} %` + (p.dsoc_src === 'kwh' ? ' (aus kWh geschätzt)' : '')
+                                               ? `Verbrauch: ΔSOC ${p.dsoc} %` + (p.dsoc_src === 'kwh' ? ' (aus kWh geschätzt)' : '')
                                                : '';
                                        } } }
                                },

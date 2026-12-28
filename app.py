@@ -296,38 +296,47 @@ def compute_km_per_charge(sessions: list[dict], capacity: float = 85.0) -> dict:
     Feature, Freigabe 24.12.2026)."""
     asc = sorted((s for s in sessions if s.get("start_time")),
                  key=lambda s: s["start_time"])
-    # (Datum, Odo, dsoc_real, kwh): die Ladung an diesem Punkt erlaubt die
-    # km bis zum naechsten Punkt. Normiert (km je 100 % SOC, "km_full")
-    # werden Ladevoergaenge mit unterschiedlichem Start-SOC vergleichbar
-    # (Auftrag 27.12.). Ist kein echtes SOC-Delta vorhanden (importierte
-    # Sessions haben oft nur end_soc), wird dsoc aus geladener kWh und
-    # Batteriekapazitaet geschaetzt (dsoc_src "kwh").
-    points: list[tuple[str, float, int | None, float | None]] = []
+    # (Datum, Odo, start_soc, end_soc, kwh) je Ladepunkt. Normiert wird
+    # ueber das SOC, das die Fahrt ZWISCHEN zwei Ladungen verbraucht hat:
+    # end_soc der vorherigen minus start_soc der aktuellen Ladung ("km_full"
+    # = km je 100 % SOC, Auftrag 27.12., Korrektur 28.12.). Nicht das
+    # zugefuehrte SOC-Delta der aktuellen Ladung zu nehmen war der Fehler
+    # (31.10 wurde dadurch auf 1522,6 hochgerechnet). Fuer duenne Daten
+    # (importierte Sessions mit fehlendem SOC) greift der bisherige Fallback.
+    points: list[tuple[str, float, float | None, float | None, float | None]] = []
     if KM_BASE_VALUE > 0 and KM_BASE_DATE:
         try:
-            points.append((KM_BASE_DATE, float(KM_BASE_VALUE), None, None))
+            points.append((KM_BASE_DATE, float(KM_BASE_VALUE), None, None, None))
         except ValueError:
             pass
     for s in asc:
         odo = s.get("start_odometer") or s.get("end_odometer")
         if odo:
             ss, se = s.get("start_soc"), s.get("end_soc")
-            dsoc = se - ss if (ss is not None and se is not None and se > ss) else None
             try:
                 kwh = float(s.get("kwh") or 0) or None
             except (TypeError, ValueError):
                 kwh = None
-            points.append((s["start_time"][:10], float(odo), dsoc, kwh))
+            points.append((s["start_time"][:10], float(odo), ss, se, kwh))
     per: list[dict] = []
-    for (_d0, o0, _soc0, _kwh0), (d1, o1, dsoc, kwh) in zip(points, points[1:]):
+    for (_d0, o0, _ss0, se0, _kwh0), (d1, o1, ss1, se1, kwh) in zip(points, points[1:]):
         delta = o1 - o0
         if 0 < delta < 2000:
+            # Verbauchtes SOC der Fahrt zwischen den beiden Ladungen:
+            # end_soc der vorherigen minus start_soc der aktuellen Ladung.
+            soc_consumed = (se0 - ss1) if (se0 is not None and ss1 is not None) else None
+            # round() gegen Float-Artefakte (81.1-35.9 = 45.199999...)
+            dsoc = round(soc_consumed, 1) if (soc_consumed is not None and soc_consumed > 0) else None
             src = "soc"
-            if dsoc is None and kwh and capacity > 0:
-                dsoc = max(1, round(kwh / capacity * 100))
-                src = "kwh"
             if dsoc is None:
-                src = None
+                # Fallback fuer fehlende SOC-Werte (bisheriges Verhalten):
+                # SOC-Delta der aktuellen Ladung, sonst Schaetzung aus kWh.
+                dsoc = round(se1 - ss1, 1) if (ss1 is not None and se1 is not None and se1 > ss1) else None
+                if dsoc is None and kwh and capacity > 0:
+                    dsoc = max(1, round(kwh / capacity * 100))
+                    src = "kwh"
+                if dsoc is None:
+                    src = None
             per.append({"date": d1, "km": round(delta), "year": d1[:4],
                         "dsoc": dsoc, "dsoc_src": src,
                         "km_full": round(delta * 100 / dsoc, 1) if dsoc else None})
