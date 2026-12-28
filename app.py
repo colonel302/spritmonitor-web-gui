@@ -1607,22 +1607,84 @@ def api_ingest_sessions():
     if not isinstance(sessions, list):
         abort(400)
     stored, removed = store.upsert_sessions(sessions[:500])
+    # Kurven direkt nach dem Push sichern (Auftrag 28.12.), solange die
+    # HA-Historie sie noch hergibt.
+    _capture_curves(sessions[:500])
     return jsonify(ok=True, stored=stored, removed=removed)
 
 
-@app.route("/api/curves")
-def api_curves():
-    """Ladekurven-Daten fuer die Charges-Seite (dev-Alpha, 28.12.).
-    Fragt den Connector /curves?start&end an und gibt die Rohdaten zurueck."""
-    start = request.args.get("start", "")
-    end = request.args.get("end", "")
-    if not start or not end:
-        return jsonify({"error": "start und end erforderlich"}), 400
+def _curves_ok(result) -> bool:
+    """Erfolgreiche Kurven-Antwort = Dict ohne Fehler und mit mindestens
+    einer nicht-leeren Serie."""
+    return (isinstance(result, dict) and "error" not in result
+            and any(isinstance(v, list) and v for v in result.values()))
+
+
+def _fetch_curves(start: str, end: str):
+    """Ladekurve mit SQLite-Cache (Auftrag 28.12.): Cache zuerst, sonst
+    Connector /curves?start&end; erfolgreiche Antworten werden persistiert,
+    damit sie das Purge-Fenster der HA-Historie ueberleben."""
+    cached = store.curve_get(start)
+    if _curves_ok(cached):
+        return cached
     # Parameter muessen erneut encoded werden: ein rohes '+' (Zeitzone
     # "+01:00") verstaende der Connector als Leerzeichen und seine
     # parse_user_dt() schlug mit 400 fehl (Bug 28.12. live).
     query = urllib.parse.urlencode({"start": start, "end": end})
     result = api_request(f"/curves?{query}")
+    if _curves_ok(result):
+        store.curve_put(start, end, result)
+    return result
+
+
+CURVE_CAPTURE_WINDOW_DAYS = 10
+CURVE_CAPTURE_MAX = 20
+
+
+def _capture_curves(sessions: list) -> None:
+    """Ladekurven direkt nach dem Session-Push aus dem Connector holen und
+    in SQLite speichern (Auftrag 28.12.): die HA-Historie wird nach ~10
+    Tagen (Default Purge) geleert, danach ist die Kurve einer Session
+    nicht mehr rekonstruierbar. Nur Sessions im Purge-Fenster, nur ohne
+    Cache-Eintrag, max. pro Push — so bleibt auch spaeter alles abrufbar,
+    was waehrend des Fensters einmal gepusht wurde."""
+    now = datetime.now(timezone.utc)
+    todo = []
+    for s in sessions:
+        if not isinstance(s, dict):
+            continue
+        start = str(s.get("start_time") or "")
+        end = str(s.get("end_time") or "")
+        if not start or not end:
+            continue
+        try:
+            end_dt = datetime.fromisoformat(end)
+        except ValueError:
+            continue
+        if end_dt.tzinfo is None:
+            end_dt = end_dt.replace(tzinfo=timezone.utc)
+        if now - end_dt > timedelta(days=CURVE_CAPTURE_WINDOW_DAYS):
+            continue
+        if store.curve_get(start):
+            continue
+        todo.append((start, end))
+        if len(todo) >= CURVE_CAPTURE_MAX:
+            break
+    for start, end in todo:
+        _fetch_curves(start, end)
+
+
+@app.route("/api/curves")
+def api_curves():
+    """Ladekurven-Daten fuer die Charges-Seite (dev-Alpha, 28.12.).
+    Cache-first aus SQLite, sonst Connector /curves?start&end."""
+    start = request.args.get("start", "")
+    end = request.args.get("end", "")
+    if not start or not end:
+        return jsonify({"error": "start und end erforderlich"}), 400
+    result = _fetch_curves(start, end)
+    if result is None:
+        return jsonify({"error": "Connector nicht erreichbar"}), 502
     if "error" in result:
         return jsonify(result), 502
     return jsonify(result)

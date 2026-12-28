@@ -67,6 +67,12 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_start ON sessions(start_time);
 CREATE INDEX IF NOT EXISTS idx_sessions_sm ON sessions(sm_id);
+CREATE TABLE IF NOT EXISTS curves (
+  start TEXT PRIMARY KEY,
+  end TEXT DEFAULT '',
+  payload TEXT DEFAULT '{}',
+  fetched_at TEXT DEFAULT ''
+);
 """
 
 _UPSERT = """
@@ -194,6 +200,34 @@ def get_sessions() -> list:
 def count_sessions() -> int:
     with _lock, _conn() as con:
         return int(con.execute("SELECT COUNT(*) FROM sessions").fetchone()[0])
+
+
+def curve_get(start: str):
+    """Gespeicherte Ladekurve fuer ein Session-Fenster (Key: start_time),
+    sonst None. Auftrag 28.12.: die HA-Historie des Connectors wird nach
+    ~10 Tagen (Default Purge) geleert; der Cache haelt die Kurven fuer
+    die GUI laenger."""
+    with _lock, _conn() as con:
+        row = con.execute("SELECT payload FROM curves WHERE start = ?",
+                          (start,)).fetchone()
+    if not row:
+        return None
+    try:
+        return json.loads(row["payload"])
+    except json.JSONDecodeError:
+        return None
+
+
+def curve_put(start: str, end: str, payload: dict) -> None:
+    """Ladekurve persistieren (Upsert per Session-Fenster)."""
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with _lock, _conn() as con:
+        con.execute(
+            "INSERT INTO curves (start, end, payload, fetched_at) "
+            "VALUES (?, ?, ?, ?) ON CONFLICT(start) DO UPDATE SET "
+            "end=excluded.end, payload=excluded.payload, "
+            "fetched_at=excluded.fetched_at",
+            (start, end, json.dumps(payload, ensure_ascii=False), now))
 
 
 def ingest_token() -> str:
