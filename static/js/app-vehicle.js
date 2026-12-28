@@ -15,6 +15,8 @@
         var ovR = document.getElementById('overlayRear');
         var prev = document.getElementById('viewPrev');
         var next = document.getElementById('viewNext');
+        var pillsF = document.querySelectorAll('.ov-pill-f');
+        var pillsR = document.querySelectorAll('.ov-pill-r');
         if (!front || !rear || (!prev && !next)) return;
         function show(which) {
             var isFront = which === 'front';
@@ -22,6 +24,9 @@
             rear.classList.toggle('d-none', isFront);
             if (ovF) ovF.classList.toggle('d-none', !isFront);
             if (ovR) ovR.classList.toggle('d-none', isFront);
+            // Pills folgen der Ansicht (Auftrag 28.12.)
+            Array.prototype.forEach.call(pillsF, function(p) { p.classList.toggle('d-none', !isFront); });
+            Array.prototype.forEach.call(pillsR, function(p) { p.classList.toggle('d-none', isFront); });
         }
         function current() {
             return front.classList.contains('d-none') ? 'rear' : 'front';
@@ -29,6 +34,32 @@
         function rotate() { show(current() === 'front' ? 'rear' : 'front'); }
         if (prev) prev.addEventListener('click', rotate);
         if (next) next.addEventListener('click', rotate);
+    })();
+
+    // Hotspot-Pills (Auftrag 28.12.): Klick auf einen Punkt am Fahrzeug
+    // blendet Leader-Line + Pill ein/aus (Tastatur: Enter/Leertaste).
+    (function() {
+        var dots = document.querySelectorAll('g.ov-dot-g[data-hs]');
+        if (!dots.length) return;
+        function toggle(id) {
+            var on = false;
+            var els = document.querySelectorAll('[data-hs="' + id + '"]');
+            Array.prototype.forEach.call(els, function(el) {
+                el.classList.toggle('on');
+                if (el.classList.contains('on')) on = true;
+            });
+            Array.prototype.forEach.call(dots, function(d) {
+                if (d.getAttribute('data-hs') === id) {
+                    d.setAttribute('aria-pressed', on ? 'true' : 'false');
+                }
+            });
+        }
+        Array.prototype.forEach.call(dots, function(el) {
+            el.addEventListener('click', function() { toggle(el.getAttribute('data-hs')); });
+            el.addEventListener('keydown', function(ev) {
+                if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(el.getAttribute('data-hs')); }
+            });
+        });
     })();
 
     // History-Chart (SOC + Reichweite). Datenquelle: CSP-konformer
@@ -55,13 +86,23 @@
     const datasets = [];
     const labels = [];
 
-    // Labels aus erster Serie nehmen
-    const firstKey = Object.keys(historyData.series)[0];
-    if (firstKey) {
-        historyData.series[firstKey].forEach(point => {
-            const dt = new Date(point[0]);
-            labels.push(dt.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }));
-        });
+    // Union-Achse (Fix 28.12.: "Verlauf geht nur bis 26.12."): Labels aus
+    // der Vereinigung aller Serien, sonst kuerzt die kuerzeste/erste Serie
+    // die Achse ab. Wert-Zuordnung je Serie per Timestamp-Map (Luecken =>
+    // null, spanGaps schliesst).
+    const tsSeen = {};
+    Object.keys(historyData.series).forEach(k => {
+        historyData.series[k].forEach(p => { tsSeen[p[0]] = true; });
+    });
+    const allTs = Object.keys(tsSeen).sort();
+    allTs.forEach(t => {
+        const dt = new Date(t);
+        labels.push(dt.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }));
+    });
+    function seriesValues(key) {
+        const map = {};
+        (historyData.series[key] || []).forEach(p => { map[p[0]] = p[1]; });
+        return allTs.map(t => (t in map) ? map[t] : null);
     }
 
     // Flächen-Gradient unter der Kurve (Auftrag 28.12.: "schicker"):
@@ -80,7 +121,7 @@
     if (socKey) {
         datasets.push({
             label: 'SOC (%)',
-            data: historyData.series[socKey].map(p => p[1]),
+            data: seriesValues(socKey),
             borderColor: '#12b386',
             backgroundColor: areaGradient('18, 179, 134'),
             fill: true,
@@ -102,7 +143,7 @@
     if (rangeKey) {
         datasets.push({
             label: 'Reichweite (km)',
-            data: historyData.series[rangeKey].map(p => p[1]),
+            data: seriesValues(rangeKey),
             borderColor: '#ff7308',
             backgroundColor: areaGradient('255, 115, 8'),
             fill: true,
@@ -168,12 +209,23 @@
                     display: true,
                     grid: { color: cssVar('--chart-grid', 'rgba(148, 163, 184, 0.10)') },
                     border: { display: false },
+                    // Fix 28.12. ("geht nur bis 26.12."): autoSkip liess die
+                    // letzte Achsenmarke aus; hier manuelle Auswahl mit
+                    // erzwungener Endmarke.
+                    afterBuildTicks: function(scale) {
+                        var t = scale.ticks;
+                        if (!t || t.length <= 8) return;
+                        var step = Math.ceil((t.length - 1) / 7);
+                        var keep = [];
+                        for (var i = 0; i < t.length; i += step) keep.push(t[i]);
+                        if (keep[keep.length - 1] !== t[t.length - 1]) keep.push(t[t.length - 1]);
+                        scale.ticks = keep;
+                    },
                     ticks: {
                         color: cssVar('--chart-text', '#8494a7'),
                         font: { size: 10 },
                         maxRotation: 0,
-                        autoSkip: true,
-                        maxTicksLimit: 8
+                        autoSkip: false
                     }
                 },
                 y: {

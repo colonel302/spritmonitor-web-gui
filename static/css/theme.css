@@ -779,3 +779,74 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
   fill: none; stroke: rgba(34, 211, 238, .55); stroke-width: 2;
 }
 .car-overlay .ov-ghost .ov-dot-ring { stroke: rgba(148, 163, 184, .6); stroke-dasharray: 4 4; }
+
+/* ---------------------------------------------------------------
+   Auftrag 28.12. (2): Leader-Line-Pills, Akku-Grafik mit Lade-Puls
+   --------------------------------------------------------------- */
+.car-overlay .ov-dot-g { cursor: pointer; }
+.car-overlay .ov-dot-g:focus { outline: none; }
+.car-overlay .ov-dot-g:focus .ov-dot-ring { stroke: #22d3ee; stroke-width: 3; }
+.car-overlay .ov-dot-g:hover .ov-dot,
+.car-overlay .ov-dot-g:focus .ov-dot {
+  transform: scale(1.3); transform-box: fill-box; transform-origin: center;
+}
+/* Leader-Line: standardmaessig versteckt, .on blendet ein */
+.car-overlay .ov-line {
+  fill: none; stroke: rgba(34, 211, 238, .8); stroke-width: 2.5;
+  opacity: 0; transition: opacity .18s ease; pointer-events: none;
+}
+.car-overlay .ov-line.on { opacity: 1; }
+.car-overlay .ov-line.dash { stroke-dasharray: 8 7; }
+[data-bs-theme="light"] .car-overlay .ov-line { stroke: rgba(8, 145, 178, .75); }
+
+/* Pill mit Beschreibung + Wert: in den freien Zonen des Bildes
+   (oben/unten), nie ueber der Karosse; per Klick eingeblendet */
+.ov-pill {
+  position: absolute; transform: translate(-50%, -50%);
+  display: inline-flex; align-items: baseline; gap: .45rem;
+  padding: .32rem .7rem; border-radius: .7rem;
+  border: 1px solid var(--glass-border);
+  background: rgba(10, 15, 25, .88); color: #e6edf3;
+  font-size: .78rem; white-space: nowrap; z-index: 6;
+  opacity: 0; pointer-events: none; transition: opacity .18s ease;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+}
+.ov-pill.on { opacity: 1; pointer-events: auto; }
+.ov-pill .ovp-label { opacity: .72; }
+.ov-pill b { font-variant-numeric: tabular-nums; }
+[data-bs-theme="light"] .ov-pill {
+  background: rgba(255, 255, 255, .95); color: #0f172a;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, .18);
+}
+
+/* Akku-Grafik im Kopf der Fahrzeugseite; pulsiert waehrend Ladens */
+.battery-widget { display: inline-flex; align-items: center; gap: .65rem; }
+.battery-widget svg { width: 108px; height: 47px; }
+.bw-shell { fill: none; stroke: #8494a7; stroke-width: 3; }
+.bw-tip { fill: #8494a7; }
+.bw-fill { fill: #10b981; transition: width .6s ease; }
+[data-bs-theme="light"] .bw-shell { stroke: #64748b; }
+[data-bs-theme="light"] .bw-tip { fill: #64748b; }
+.battery-widget .bw-text { line-height: 1.15; }
+.battery-widget .bw-text b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.battery-widget .bw-text span { display: block; font-size: .72rem; opacity: .7; }
+.battery-widget.charging .bw-shell { stroke: #10b981; }
+.battery-widget.charging .bw-tip { fill: #10b981; }
+.battery-widget.charging .bw-fill { animation: bwPulse 1.5s ease-in-out infinite; }
+@keyframes bwPulse {
+  0%, 100% { opacity: 1;  filter: drop-shadow(0 0 2px rgba(16, 185, 129, .65)); }
+  50%      { opacity: .45; filter: drop-shadow(0 0 9px rgba(16, 185, 129, .95)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .battery-widget.charging .bw-fill { animation: none; }
+}
+
+/* Handy: Pills/Leader-Lines aus (zu klein zum Tippen), Chip-Leiste als
+   Werte-Träger sichtbar; Desktop umgekehrt (Pills, keine Chips) */
+@media (max-width: 575.98px) {
+  .ov-pill, .car-overlay .ov-line { display: none; }
+}
+@media (min-width: 576px) {
+  /* Chip-Leiste nur verstecken, wenn die Marker-Pills die Werte tragen */
+  .chip-strip.chips-hidden { display: none; }
+}

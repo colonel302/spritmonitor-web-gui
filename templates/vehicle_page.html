@@ -2,10 +2,8 @@
 {% block title %}Fahrzeug{% endblock %}
 {% block content %}
 <div class="container-fluid px-0">
-    {# Fahrzeug-Header wie auf der Uebersicht (Profilbild + Kennzeichen +
-       Modell + Specs): Name/Kennzeichen gehoen am Kopf, nicht mitten in
-       den Kennzahlen (Auftrag 28.12., Design-Durchsage) #}
-    {% include "partials/_vehicle.html" %}
+    {# Uebersicht duplizieren sich nicht (Auftrag 28.12.): die Fahrzeug-
+       Uebersicht bleibt auf der Startseite; hier nur Ueberschrift + Akku. #}
 
     {# Deutsche Bezeichner + Werte (Auftrag 28.12.): der Connector liefert
        HA-Entity-Keys und Roh-States; die Anzeige uebersetzt nach Moeglichkeit,
@@ -20,6 +18,7 @@
         'lock': 'Verriegelung', 'ignition': 'Zündung', 'park_brake': 'Handbremse',
         'theft_armed': 'Diebstahlwarnanlage', 'windows_closed': 'Fenster',
         'deck_lid': 'Heckklappe', 'tracker': 'Tracker', 'next_departure': 'Abfahrt',
+        'wash_water': 'Wischwasser',
         'trip_distance': 'Fahrtstrecke', 'trip_duration': 'Fahrtdauer',
         'avg_speed': 'Durchschnittstempo', 'speed': 'Geschwindigkeit',
         'range': 'Reichweite', 'make_model': 'Marke / Modell',
@@ -46,6 +45,7 @@
         'inlet_coupler': {'connected': 'verbunden', 'disconnected': 'getrennt'},
         'park_brake': {'on': 'angezogen', 'off': 'gelöst'},
         'ignition': {'on': 'ein', 'off': 'aus'},
+        'wash_water': {'on': 'zu niedrig', 'off': 'gefüllt'},
         'tracker': {'home': 'zuhause'}
     } %}
     {% macro dlabel(key) %}{{ label_de.get(key, key | replace('_', ' ') | title) }}{% endmacro %}
@@ -68,6 +68,7 @@
         {%- if tone_good.get(key) and state == tone_good[key] -%}ok
         {%- elif key == 'charging_active' and state == 'on' -%}info
         {%- elif key == 'tire_warning' and state == 'on' -%}warn
+        {%- elif key == 'wash_water' and state == 'on' -%}warn
         {%- else -%}mute{%- endif -%}
     {%- endmacro %}
 
@@ -75,13 +76,61 @@
     {% set photo_front = custom_photo_url %}
     {% set photo_rear = custom_photo_rear_url %}
     {% set default_stage = not photo_front and not photo_rear %}
+    {% set cfg = vehicle.get('config', {}) if vehicle else {} %}
+    {% set ty = cfg.get('year') or cfg.get('constyear') %}
+
+    {# Ueberschrift statt duplizierter Uebersicht (Auftrag 28.12.), plus
+       Akku-Grafik: Fuellung = SOC, pulsiert waehrend des Ladens #}
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-3">
+        <div>
+            <h1 class="h4 mb-0">
+                {{ vehicle.get('make') }} {{ vehicle.get('model') }}{% if ty %} ({{ ty }}){% endif %}{% if cfg.get('modelname') %} - {{ cfg.get('modelname') }}{% endif %}
+            </h1>
+            {% if vehicle.get('id') %}
+            <a class="small text-decoration-none opacity-75"
+               href="https://www.spritmonitor.de/de/detailansicht/{{ vehicle.id }}.html"
+               target="_blank" rel="noopener"
+               title="Fahrzeugseite auf Spritmonitor oeffnen">Spritmonitor-Fahrzeug #{{ vehicle.id }} <i class="bi bi-box-arrow-up-right"></i></a>
+            {% endif %}
+        </div>
+        {% if st.get('soc') %}
+        {% set socv = st.soc.state | float %}
+        <div class="battery-widget{{ ' charging' if st.get('charging_active') and st.charging_active.state == 'on' else '' }}"
+             title="Ladestand{% if st.get('charging_active') and st.charging_active.state == 'on' %} — laedt{% endif %}">
+            <svg viewBox="0 0 128 56" aria-hidden="true" focusable="false">
+                <rect class="bw-shell" x="2" y="8" width="104" height="40" rx="9"/>
+                <rect class="bw-tip" x="109" y="20" width="11" height="16" rx="4"/>
+                <rect class="bw-fill" x="7" y="13" width="{{ (6 + socv / 100 * 92) | round(1) }}" height="30" rx="6"/>
+            </svg>
+            <div class="bw-text"><b>{{ st.soc.state }}&nbsp;%</b><span>Ladestand</span></div>
+        </div>
+        {% endif %}
+    </div>
 
     {# ---------------------------------------------------------------
-       Fahrzeugansicht: Buehne links, kategorisierter Status rechts.
-       Auf dem Foto nur kleine Punkte am Bauteil (keine Kaesten, die
-       das Auto verdecken); Tire-Werte + Klappen als Chip-Leiste unter
-       der Buehne, damit alles lesbar bleibt (Auftrag 28.12.).
+       Buehne (Auftrag 28.12.): Punkte am Bauteil; Klick blendet
+       Leader-Line + Pill mit Beschreibung und Wert ein, zweiter Klick
+       blendet aus. Verdeckte rechte Reifen: gestrichelte Linie ueber
+       das Fahrzeug zu den Pills oben (links = vorn rechts, rechts =
+       hinten rechts). Pills sitzen in den freien Zonen ueber/unter dem
+       Auto und verdecken die Karosse nie. Auf dem Handy bleiben die
+       Pills ausgeblendet, die Chip-Leiste traegt die Werte.
+       Koordinaten im Canvas 1360x780.
        --------------------------------------------------------------- #}
+    {% set hs_front = [
+        ('tire_fr', (795, 608), true, 'Vorn rechts', [(795, 608), (640, 70), (300, 70)], (300, 70)),
+        ('wash_water', (524, 262), false, 'Wischwasser', [(524, 262), (600, 70)], (600, 70)),
+        ('windows_closed', (800, 254), false, 'Fenster', [(800, 254), (860, 70)], (860, 70)),
+        ('tire_rr', (1198, 520), true, 'Hinten rechts', [(1198, 520), (1150, 70), (1120, 70)], (1120, 70)),
+        ('theft_armed', (234, 444), false, 'Diebstahlwarnanlage', [(234, 444), (250, 730)], (250, 730)),
+        ('tire_fl', (650, 536), false, 'Vorn links', [(650, 536), (560, 730)], (560, 730)),
+        ('tire_rl', (1126, 452), false, 'Hinten links', [(1126, 452), (850, 730)], (850, 730)),
+        ('lock', (932, 340), false, 'Verriegelung', [(932, 340), (1120, 730)], (1120, 730))
+    ] %}
+    {% set hs_rear = [
+        ('deck_lid', (250, 370), false, 'Heckklappe', [(250, 370), (300, 70)], (300, 70)),
+        ('charge_flap', (570, 390), false, 'Ladeklappe', [(570, 390), (620, 70)], (620, 70))
+    ] %}
     <div class="card mb-4">
         <div class="card-body">
             <div class="row g-3">
@@ -96,44 +145,59 @@
                              alt="Fahrzeugansicht hinten"
                              class="img-fluid rounded car-photo d-none" loading="lazy">
                         {% if default_stage %}
-                        {# Overlay Front: nur noch Punkte an den Raeder-
-                           middelpunkten (sichtbare linke Seite voll, rechte
-                           Seite gestrichelt unter dem Auto), Tooltips per
-                           <title>. Koordinaten im Canvas 1360x780. #}
                         <svg id="overlayFront" class="car-overlay" viewBox="0 0 1360 780"
-                             aria-label="Reifendruck-Marker an den Raedern" role="img">
-                            {% for key, xy, ghost, name in [
-                                ('tire_fl', (650, 536), false, 'vorn links'),
-                                ('tire_rl', (1126, 452), false, 'hinten links'),
-                                ('tire_fr', (795, 608), true, 'vorn rechts'),
-                                ('tire_rr', (1198, 520), true, 'hinten rechts')
-                            ] %}
-                            <g class="ov-dot-g{{ ' ov-ghost' if ghost else '' }}">
-                                <title>{{ name }}: {{ st[key].state if st.get(key) else '–' }} {{ st[key].unit if st.get(key) and st[key].unit else '' }}</title>
+                             role="img" aria-label="Fahrzeug-Hotspots vorne">
+                            {% for key, xy, ghost, name, pts, pill in hs_front %}
+                            {% if st.get(key) %}
+                            <polyline class="ov-line{{ ' dash' if ghost else '' }}" data-hs="f{{ loop.index0 }}"
+                                      points="{{ pts | map('join', ',') | join(' ') }}"/>
+                            <g class="ov-dot-g{{ ' ov-ghost' if ghost else '' }}" data-hs="f{{ loop.index0 }}"
+                               tabindex="0" role="button" aria-pressed="false"
+                               aria-label="{{ name }}: {{ dvalue(key, st[key].state) }}">
                                 <circle class="ov-dot-ring" cx="{{ xy[0] }}" cy="{{ xy[1] }}" r="13"/>
                                 <circle class="ov-dot" cx="{{ xy[0] }}" cy="{{ xy[1] }}" r="7"/>
                             </g>
+                            {% endif %}
                             {% endfor %}
                         </svg>
-                        {# Overlay Heck: Heckklappe am Tailgate (sichtbar),
-                           Ladeklappe als gestrichelter Punkt auf der
-                           verdeckten rechten Seite (Auftrag 28.12.) #}
                         <svg id="overlayRear" class="car-overlay d-none" viewBox="0 0 1360 780"
-                             aria-label="Heckklappen- und Ladeklappen-Marker" role="img">
-                            <g class="ov-dot-g">
-                                <title>Heckklappe: {{ de_state(st.deck_lid.state) if st.get('deck_lid') else '–' }}</title>
-                                <circle class="ov-dot-ring" cx="250" cy="370" r="13"/>
-                                <circle class="ov-dot" cx="250" cy="370" r="7"/>
+                             role="img" aria-label="Fahrzeug-Hotspots hinten">
+                            {% for key, xy, ghost, name, pts, pill in hs_rear %}
+                            {% if st.get(key) %}
+                            <polyline class="ov-line{{ ' dash' if ghost else '' }}" data-hs="r{{ loop.index0 }}"
+                                      points="{{ pts | map('join', ',') | join(' ') }}"/>
+                            <g class="ov-dot-g{{ ' ov-ghost' if ghost else '' }}" data-hs="r{{ loop.index0 }}"
+                               tabindex="0" role="button" aria-pressed="false"
+                               aria-label="{{ name }}: {{ dvalue(key, st[key].state) }}">
+                                <circle class="ov-dot-ring" cx="{{ xy[0] }}" cy="{{ xy[1] }}" r="13"/>
+                                <circle class="ov-dot" cx="{{ xy[0] }}" cy="{{ xy[1] }}" r="7"/>
                             </g>
-                            <g class="ov-dot-g ov-ghost">
-                                <title>Ladeklappe: {{ de_state(st.charge_flap.state) if st.get('charge_flap') else '–' }} (verdeckte Seite)</title>
-                                <circle class="ov-dot-ring" cx="1105" cy="505" r="13"/>
-                                <circle class="ov-dot" cx="1105" cy="505" r="7"/>
-                            </g>
+                            {% endif %}
+                            {% endfor %}
                         </svg>
+                        {# Pills als HTML (theme-faehig, CSP-konform);
+                           Position in Prozent im Bild-Koordinatenraum #}
+                        {% for key, xy, ghost, name, pts, pill in hs_front %}
+                        {% if st.get(key) %}
+                        <div class="ov-pill ov-pill-f" data-hs="f{{ loop.index0 }}"
+                             style="left: {{ (pill[0] / 1360 * 100) | round(2) }}%; top: {{ (pill[1] / 780 * 100) | round(2) }}%;">
+                            <span class="ovp-label">{{ name }}</span>
+                            <b>{{ dvalue(key, st[key].state) }}{% if st[key].unit %} {{ st[key].unit }}{% endif %}</b>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% for key, xy, ghost, name, pts, pill in hs_rear %}
+                        {% if st.get(key) %}
+                        <div class="ov-pill ov-pill-r d-none" data-hs="r{{ loop.index0 }}"
+                             style="left: {{ (pill[0] / 1360 * 100) | round(2) }}%; top: {{ (pill[1] / 780 * 100) | round(2) }}%;">
+                            <span class="ovp-label">{{ name }}</span>
+                            <b>{{ dvalue(key, st[key].state) }}{% if st[key].unit %} {{ st[key].unit }}{% endif %}</b>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
                         {% endif %}
                         {# Hover-Steuerung: Pfeile rotieren vorne/hinten,
-                           Stift fuehrt zum Foto-Upload #}
+                            Stift fuehrt zum Foto-Upload #}
                         <div class="stage-controls">
                             <button type="button" id="viewPrev" class="stage-btn"
                                     aria-label="Ansicht drehen" title="Ansicht drehen">
@@ -150,9 +214,14 @@
                             </a>
                         </div>
                     </figure>
-                    {# Chip-Leiste: Live-Werte am Fahrzeug (Reifen, Klappen)
-                       unter der Buehne — lesbar ohne Overlay-Kaesten #}
-                    <div class="chip-strip mt-3">
+                    <div class="small text-body-secondary mt-2 d-none d-md-block">
+                        <i class="bi bi-hand-index"></i>
+                        Punkt am Fahrzeug klicken: Details erscheinen als Pill, zweiter Klick blendet aus.
+                    </div>
+                    {# Chip-Leiste: auf dem Handy (Pills ausgeblendet) und
+                       als Fallback, wenn keine Marker gezeichnet werden;
+                       mit Markern auf Desktop versteckt (doppelte Werte) #}
+                    <div class="chip-strip mt-3{{ ' chips-hidden' if default_stage else '' }}">
                         {% for key, name in [
                             ('tire_fl', 'vorn li.'), ('tire_fr', 'vorn re.'),
                             ('tire_rl', 'hinten li.'), ('tire_rr', 'hinten re.')
@@ -201,7 +270,7 @@
                           'inlet_coupler', 'inlet_lock']),
                         ('bi-shield-lock', 'Sicherheit & Zugang',
                          ['lock', 'theft_armed', 'windows_closed', 'tracker', 'ignition', 'park_brake']),
-                        ('bi-cpu', 'Bordtechnik', ['position', 'next_departure'])
+                        ('bi-cpu', 'Bordtechnik', ['position', 'next_departure', 'wash_water'])
                     ] %}
                     {% for icon, title, keys in groups %}
                         {% set present = keys | select('in', st) | list %}
@@ -258,7 +327,7 @@
     </div>
 
     {# Kennzahlen in Kategorien (Auftrag 28.12.): Marke/Kennzeichen stehen
-       im Header, hier nur die restlichen KPIs, sortiert nach Themen. #}
+       auf der Startseite, hier nur die restlichen KPIs nach Themen. #}
     {% if vehicle_status and vehicle_status.kpi %}
     {% set kpi_groups = [
         ('bi-battery-charging', 'Batterie & Reichweite',

@@ -309,6 +309,7 @@ MOCK_VEHICLE_STATUS = {
         "tire_rl": {"state": "275", "unit": "kPa", "last_changed": "2026-12-28T12:00:00+01:00"},
         "tire_rr": {"state": "280", "unit": "kPa", "last_changed": "2026-12-28T12:00:00+01:00"},
         "tire_warning": {"state": "off", "unit": None, "last_changed": "2026-12-28T12:00:00+01:00"},
+        "wash_water": {"state": "off", "unit": None, "last_changed": "2026-12-28T12:00:00+01:00"},
         "tracker": {"state": "home", "unit": None, "last_changed": "2026-12-28T13:00:00+01:00"},
         "next_departure": {"state": "2026-12-29T07:30:00+01:00", "unit": None, "last_changed": "2026-12-27T20:00:00+01:00"},
     },
