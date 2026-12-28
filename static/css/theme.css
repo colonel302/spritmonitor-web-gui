@@ -599,16 +599,21 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
   font-weight: 700;
   line-height: 1.25;
 }
-/* SOC-Wert: feste Breite, damit Wert und Herkunftspunkt auch bei
-   1- oder 3-stelligen Prozentangaben (6,0 / 81,1 / 100,0) exakt auf
-   einer Linie bleiben — Text linksbuendig, Punkt rechtsbuendig
-   (Auftrag 28.12.) */
+/* SOC-Wert: Zellen-Raster statt Inline-Text — Zahl rechtsbuendig in
+   fester Zellenbreite (tabellarische Ziffern = eine Spalte pro Ziffer),
+   danach feste Spalten fuer % und Herkunftspunkt. Damit bleiben Ziffern,
+   %-Zeichen und Punkt auch bei 1- oder 3-stelligen Angaben (6,0 / 81,1 /
+   100,0) exakt auf einer Linie (Auftrag 28.12.) */
 .session-times .t-soc {
   font-weight: 400;
-  display: inline-flex;
+  display: inline-grid;
+  grid-template-columns: 3.4em auto auto;
   align-items: center;
-  justify-content: space-between;
-  min-width: 4.4em;
+  column-gap: .12em;
+}
+.session-times .t-soc .soc-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .session-times .t-sep { color: var(--bs-secondary-color); }
 /* Kachel anklickbar fuer Bearbeiten-Symbol (Auftrag 27.12.) */
