@@ -100,8 +100,11 @@
 
     <script src="{{ url_for('static', filename='vendor/js/bootstrap.bundle.min.js') }}?v={{ cache_key }}"></script>
     <script src="{{ url_for('static', filename='vendor/js/chart.umd.min.js') }}?v={{ cache_key }}"></script>
+    {# App-Common (Theme-Umschalter + Toasts + Bild-Fallback) app-weit,
+       damit auch Fahrzeug/Fahrten/Laden den Theme-Switch haben (Auftrag
+       28.12.); alle IIFEs sind gegen fehlende Elemente abgesichert #}
+    <script src="{{ url_for('app_common_js') }}?v={{ cache_key }}" defer></script>
 
-    
     {% block scripts %}{% endblock %}
     <script src="{{ url_for('static', filename='js/csrf.js') }}?v={{ cache_key }}" defer></script>
 </body>

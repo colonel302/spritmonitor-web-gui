@@ -693,3 +693,73 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
   margin-right: .4em; vertical-align: -1px;
 }
 .cal-bar { height: .7rem; border-radius: .35rem; background: #2b7f96; }
+
+/* --- Chart-Theme-Variablen (Auftrag 28.12., Design-Durchsage):
+   JS (app-vehicle/app-trips/app-charges) liest diese Werte per
+   getComputedStyle und faerbt beim Theme-Wechsel (themechange-Event
+   aus app-common.js) neu. Hell = dunkle Schrift/Gitter, Dark = helle. */
+:root {
+  --chart-grid: rgba(15, 23, 42, 0.08);
+  --chart-text: #475569;
+  --chart-strong: #0f172a;
+  --chart-tip-bg: rgba(255, 255, 255, 0.97);
+  --chart-tip-border: rgba(99, 102, 241, 0.35);
+  --chart-tip-title: #0f172a;
+  --chart-tip-body: #334155;
+}
+[data-bs-theme="dark"] {
+  --chart-grid: rgba(148, 163, 184, 0.12);
+  --chart-text: #9fb0c3;
+  --chart-strong: #e6edf3;
+  --chart-tip-bg: rgba(10, 15, 25, 0.94);
+  --chart-tip-border: rgba(34, 211, 238, 0.35);
+  --chart-tip-title: #e6edf3;
+  --chart-tip-body: #c3cfd9;
+}
+
+/* --- Fahrzeugseite-Redesign (Auftrag 28.12.): Status-Liste in
+   Kategorien, Chip-Leiste unter der Buehne, kleine Overlay-Punkte
+   (keine verdeckenden Kasten mehr) --- */
+.cat-h {
+  display: flex; align-items: center; gap: .45rem;
+  font-size: .78rem; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; opacity: .75; margin: .25rem 0 .6rem;
+}
+.status-list { display: flex; flex-direction: column; gap: .15rem; }
+.status-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .75rem; padding: .4rem .65rem; border-radius: .6rem;
+  transition: background .15s ease;
+}
+.status-row:hover { background: rgba(99, 102, 241, .10); }
+.status-row .sr-label { font-size: .82rem; opacity: .8; }
+.status-row .sr-value { font-size: .92rem; font-weight: 700; white-space: nowrap; }
+.state-dot {
+  display: inline-block; width: .55rem; height: .55rem; border-radius: 50%;
+  margin-left: .45rem; vertical-align: middle;
+}
+.state-dot.ok { background: #10b981; }
+.state-dot.info { background: #0ea5e9; }
+.state-dot.warn { background: #f97316; }
+.state-dot.mute { background: #94a3b8; }
+
+/* Chip-Leiste unter der Fahrzeugbuehne: Live-Werte (Reifen, Klappen)
+   als kompakte Chips statt verdeckender Overlay-Kaesten */
+.chip-strip { display: flex; flex-wrap: wrap; gap: .5rem; }
+.live-chip {
+  display: inline-flex; align-items: center; gap: .45rem;
+  padding: .35rem .7rem; border-radius: .7rem;
+  border: 1px solid var(--glass-border);
+  background: rgba(148, 163, 184, .10);
+  font-size: .8rem;
+}
+.live-chip .lc-label { opacity: .7; }
+.live-chip .lc-value { font-weight: 700; font-variant-numeric: tabular-nums; }
+.live-chip.warn { border-color: rgba(249, 115, 22, .55); background: rgba(249, 115, 22, .12); }
+
+/* Overlay-Punkte: klein, buendig am Bauteil, kein Kasten ueber dem
+   Auto (Auftrag 28.12.: "die Kaesten sollten das Auto nicht verdecken") */
+.car-overlay .ov-dot-ring {
+  fill: none; stroke: rgba(34, 211, 238, .55); stroke-width: 2;
+}
+.car-overlay .ov-ghost .ov-dot-ring { stroke: rgba(148, 163, 184, .6); stroke-dasharray: 4 4; }

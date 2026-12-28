@@ -6,7 +6,9 @@
             <div class="d-flex align-items-stretch gap-4 flex-wrap">
                 <!-- Linke Spalte: grosser Bildblock + Kennzeichen darunter -->
                 <div class="vehicle-image-column">
-                    {% set img_url = custom_photo_url or vehicle.get('image_url') or ('https://www.spritmonitor.de/pics/vehicle/' ~ vehicle.id ~ '.jpg' if vehicle.get('id') else '') %}
+                    {# Kopf-Foto = Profilbild (Auftrag 28.12.: drei getrennte
+                       Bilder); Fallbacks wie bisher #}
+                    {% set img_url = custom_photo_profile_url or custom_photo_url or vehicle.get('image_url') or ('https://www.spritmonitor.de/pics/vehicle/' ~ vehicle.id ~ '.jpg' if vehicle.get('id') else '') %}
                     {% if img_url %}
                       <div class="vehicle-photo-wrap">
                         <img src="{{ img_url }}" alt="Fahrzeug" class="vehicle-img"

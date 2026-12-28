@@ -7,6 +7,14 @@
 (function() {
     'use strict';
 
+    // Theme-faehige Farben aus den --chart-* CSS-Variablen (Auftrag
+    // 28.12.); beim Theme-Wechsel (themechange-Event aus app-common.js)
+    // wird neu gezeichnet.
+    function cssVar(name, fallback) {
+        var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+        return (v || '').trim() || fallback;
+    }
+
     var WDAY = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
     var el = document.getElementById('trips-data');
     if (!el) return;
@@ -64,6 +72,7 @@
     var detailBox = document.getElementById('vp-detail');
     var rangeBox = document.getElementById('vp-range');
     var selected = trips.length - 1;
+    var curDays = 30;
 
     function mean(list) {
         if (!list.length) return 0;
@@ -93,7 +102,7 @@
             '<div class="d-flex justify-content-between small"><span class="text-body-secondary">Start</span><b>' + hm(t.start) + '</b></div>' +
             '</div>';
         Array.prototype.forEach.call(chartBox.querySelectorAll('.vp-bar'), function(b, bi) {
-            b.setAttribute('stroke', bi === i ? '#e6edf3' : 'none');
+            b.setAttribute('stroke', bi === i ? cssVar('--chart-strong', '#e6edf3') : 'none');
             b.setAttribute('stroke-width', bi === i ? '2' : '0');
         });
     }
@@ -128,9 +137,9 @@
         for (var v = 0; v <= ymax; v += 5) {
             var y = padT + innerH * (1 - v / ymax);
             svgEl('line', { x1: padL, y1: y, x2: W - padR, y2: y,
-                stroke: 'rgba(148,163,184,0.10)', 'stroke-width': 1 }, svg);
+                stroke: cssVar('--chart-grid', 'rgba(148,163,184,0.10)'), 'stroke-width': 1 }, svg);
             var tl = svgEl('text', { x: padL - 8, y: y + 4, 'text-anchor': 'end',
-                fill: '#8494a7', 'font-size': 11 }, svg);
+                fill: cssVar('--chart-text', '#8494a7'), 'font-size': 11 }, svg);
             tl.textContent = v;
         }
         // x-Labels (ca. 6 Datumsmarken)
@@ -139,7 +148,7 @@
         list.forEach(function(t, i) {
             if (i % step === 0) {
                 var xt = svgEl('text', { x: x + widths[i] / 2, y: H - 8, 'text-anchor': 'middle',
-                    fill: '#8494a7', 'font-size': 11 }, svg);
+                    fill: cssVar('--chart-text', '#8494a7'), 'font-size': 11 }, svg);
                 xt.textContent = dmy(t.start);
             }
             x += widths[i] + gap;
@@ -161,9 +170,9 @@
         // Schnittlinie
         var ay = padT + innerH * (1 - avg / ymax);
         svgEl('line', { x1: padL, y1: ay, x2: W - padR, y2: ay,
-            stroke: '#e6edf3', 'stroke-width': 1.5, 'stroke-dasharray': '7 5' }, svg);
+            stroke: cssVar('--chart-strong', '#e6edf3'), 'stroke-width': 1.5, 'stroke-dasharray': '7 5' }, svg);
         var al = svgEl('text', { x: W - padR, y: ay - 8, 'text-anchor': 'end',
-            fill: '#e6edf3', 'font-size': 12 }, svg);
+            fill: cssVar('--chart-strong', '#e6edf3'), 'font-size': 12 }, svg);
         al.textContent = 'Schnitt ' + fmt(avg, 1);
         // Klick/Tastatur -> Details
         Array.prototype.forEach.call(svg.querySelectorAll('.vp-bar'), function(b) {
@@ -189,15 +198,15 @@
                 Array.prototype.forEach.call(rangeBox.querySelectorAll('button'),
                     function(o) { o.classList.remove('active'); });
                 b.classList.add('active');
-                renderChart(parseInt(b.getAttribute('data-days'), 10));
+                curDays = parseInt(b.getAttribute('data-days'), 10);
+                renderChart(curDays);
             });
         });
     }
-    if (trips.length) renderChart(30);
-
     // ------------------------------------------------------------------
     // 2) Fahrkalender
     // ------------------------------------------------------------------
+    function renderCal() {
     var calBox = document.getElementById('cal-chart');
     var calKpi = document.getElementById('cal-kpi');
     var wdBox = document.getElementById('cal-weekday');
@@ -209,12 +218,12 @@
     var totalKmAll = 0;
     trips.forEach(function(t) { totalKmAll += t.km; });
 
+    var byDay = {};
+    trips.forEach(function(t) {
+        var k = t.date.getFullYear() + '-' + t.date.getMonth() + '-' + t.date.getDate();
+        byDay[k] = (byDay[k] || 0) + t.km;
+    });
     if (calKpi) {
-        var byDay = {};
-        trips.forEach(function(t) {
-            var k = t.date.getFullYear() + '-' + t.date.getMonth() + '-' + t.date.getDate();
-            byDay[k] = (byDay[k] || 0) + t.km;
-        });
         var longest = 0, longestKey = '';
         for (var k2 in byDay) if (byDay[k2] > longest) { longest = byDay[k2]; longestKey = k2; }
         var lp = longestKey.split('-');
@@ -256,7 +265,7 @@
         var wd = new Date(monday0.getTime() + w * 7 * 86400000);
         if (wd.getMonth() !== lastMonth) {
             var mt = svgEl('text', { x: padLc + w * (cell + gapc), y: 12,
-                fill: '#8494a7', 'font-size': 11 }, svgc);
+                fill: cssVar('--chart-text', '#8494a7'), 'font-size': 11 }, svgc);
             mt.textContent = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun',
                 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'][wd.getMonth()];
             lastMonth = wd.getMonth();
@@ -265,7 +274,7 @@
     var rowLabels = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
     for (var r = 0; r < 7; r++) {
         var rl = svgEl('text', { x: 0, y: padTc + r * (cell + gapc) + cell - 3,
-            fill: '#8494a7', 'font-size': 11 }, svgc);
+            fill: cssVar('--chart-text', '#8494a7'), 'font-size': 11 }, svgc);
         rl.textContent = rowLabels[r];
         for (var w2 = 0; w2 < weeks; w2++) {
             var cd = new Date(monday0.getTime() + (w2 * 7 + r) * 86400000);
@@ -308,4 +317,12 @@
             }).join('') + 'viel' +
             '<span class="ms-3">Stufen: 0, bis 75, bis 150, bis 300, über 300 km</span>';
     }
+    }
+
+    if (trips.length) { renderChart(curDays); renderCal(); }
+    window.addEventListener('themechange', function() {
+        if (!trips.length) return;
+        renderChart(curDays);
+        renderCal();
+    });
 })();

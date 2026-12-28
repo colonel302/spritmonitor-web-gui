@@ -2,7 +2,10 @@
 {% block title %}Fahrzeug{% endblock %}
 {% block content %}
 <div class="container-fluid px-0">
-    <h1 class="mb-4"><i class="bi bi-car-front me-2"></i>Fahrzeug</h1>
+    {# Fahrzeug-Header wie auf der Uebersicht (Profilbild + Kennzeichen +
+       Modell + Specs): Name/Kennzeichen gehoen am Kopf, nicht mitten in
+       den Kennzahlen (Auftrag 28.12., Design-Durchsage) #}
+    {% include "partials/_vehicle.html" %}
 
     {# Deutsche Bezeichner + Werte (Auftrag 28.12.): der Connector liefert
        HA-Entity-Keys und Roh-States; die Anzeige uebersetzt nach Moeglichkeit,
@@ -53,27 +56,36 @@
         {{- value_de.get(key, {}).get(state, de_state(state)) -}}
         {%- endif -%}
     {% endmacro %}
+    {# Ampel-Ton je Status (Auftrag 28.12.): gruen = ruhiger Zustand
+       (verriegelt, scharf, geschlossen, …), blau = Aktivitaet (laedt),
+       bernstein = Warnung, grau = neutral/unbekannt #}
+    {% set tone_good = {
+        'lock': 'locked', 'theft_armed': 'on', 'windows_closed': 'on',
+        'deck_lid': 'off', 'charge_flap': 'closed', 'inlet_lock': 'locked',
+        'park_brake': 'on', 'inlet_coupler': 'connected'
+    } %}
+    {% macro tone(key, state) -%}
+        {%- if tone_good.get(key) and state == tone_good[key] -%}ok
+        {%- elif key == 'charging_active' and state == 'on' -%}info
+        {%- elif key == 'tire_warning' and state == 'on' -%}warn
+        {%- else -%}mute{%- endif -%}
+    {%- endmacro %}
 
-    {# Fahrzeug-Ansicht (Auftrag 28.12.): anfangs nur vorne, Umschalten per
-       Button; Groessen normalisiert (Alpha-BBox gleich breit, canvas 1360x780) #}
+    {% set st = vehicle_status.status if vehicle_status and vehicle_status.status else {} %}
+    {% set photo_front = custom_photo_url %}
+    {% set photo_rear = custom_photo_rear_url %}
+    {% set default_stage = not photo_front and not photo_rear %}
+
+    {# ---------------------------------------------------------------
+       Fahrzeugansicht: Buehne links, kategorisierter Status rechts.
+       Auf dem Foto nur kleine Punkte am Bauteil (keine Kaesten, die
+       das Auto verdecken); Tire-Werte + Klappen als Chip-Leiste unter
+       der Buehne, damit alles lesbar bleibt (Auftrag 28.12.).
+       --------------------------------------------------------------- #}
     <div class="card mb-4">
         <div class="card-body">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h2 class="h5 mb-0">Fahrzeugansicht</h2>
-            </div>
             <div class="row g-3">
-                {% set st = vehicle_status.status if vehicle_status and vehicle_status.status else {} %}
                 <div class="col-12 col-lg-8">
-                    {# Auftrag 28.12.: Defaults = Renderings OHNE Kennzeichen;
-                       eigene Uploads (pro Ansicht, Stift an der Buehne) haben
-                       Vorrang. Overlay-Marker nur bei Default-Buehne, da sie
-                       auf fremden Fotos nicht site-richtig sitzen wuerden. #}
-                    {# Front = custom_photo_url (nur Paar-Front), hinten =
-                       custom_photo_rear_url; das Profilbild ist strikt
-                       getrennt (Auftrag 28.12.) #}
-                    {% set photo_front = custom_photo_url %}
-                    {% set photo_rear = custom_photo_rear_url %}
-                    {% set default_stage = not photo_front and not photo_rear %}
                     <figure class="mb-0 position-relative car-stage">
                         <img id="carFront"
                              src="{{ (photo_front or url_for('static', filename='img/cla-vorne.webp')) }}?v={{ cache_key }}"
@@ -84,69 +96,44 @@
                              alt="Fahrzeugansicht hinten"
                              class="img-fluid rounded car-photo d-none" loading="lazy">
                         {% if default_stage %}
-                        {# Overlay Front (Auftrag 28.12., Ueberarbeitung nach
-                           Referenzbild): sichtbare Raeder (linke Seite) mit
-                           voller Linie; die verdeckten Raeder (rechte Seite)
-                           liegen UNTER dem Auto (nicht, wie im Referenzbild,
-                           ueber dem Karosseriekörper), gestrichelt. Pills
-                           zweizeilig: grosser Wert + deutscher Positionstext.
-                           Koordinaten im normalisierten Canvas 1360x780. #}
+                        {# Overlay Front: nur noch Punkte an den Raeder-
+                           middelpunkten (sichtbare linke Seite voll, rechte
+                           Seite gestrichelt unter dem Auto), Tooltips per
+                           <title>. Koordinaten im Canvas 1360x780. #}
                         <svg id="overlayFront" class="car-overlay" viewBox="0 0 1360 780"
-                             aria-hidden="true" focusable="false">
-                            <g class="ov">
-                                <line class="ov-line" x1="653" y1="507" x2="451" y2="684"/>
-                                <circle class="ov-dot" cx="653" cy="507" r="10"/>
-                                <g class="ov-pill" transform="translate(366,684)">
-                                    <rect width="170" height="64" rx="10"/>
-                                    <text class="pv" x="85" y="28" text-anchor="middle">{{ st.tire_fl.state if st.get('tire_fl') else '–' }}</text>
-                                    <text class="pl" x="85" y="50" text-anchor="middle">vorn links</text>
-                                </g>
-                                <line class="ov-line" x1="1136" y1="452" x2="1043" y2="684"/>
-                                <circle class="ov-dot" cx="1136" cy="452" r="10"/>
-                                <g class="ov-pill" transform="translate(958,684)">
-                                    <rect width="170" height="64" rx="10"/>
-                                    <text class="pv" x="85" y="28" text-anchor="middle">{{ st.tire_rl.state if st.get('tire_rl') else '–' }}</text>
-                                    <text class="pl" x="85" y="50" text-anchor="middle">hinten links</text>
-                                </g>
+                             aria-label="Reifendruck-Marker an den Raedern" role="img">
+                            {% for key, xy, ghost, name in [
+                                ('tire_fl', (650, 536), false, 'vorn links'),
+                                ('tire_rl', (1126, 452), false, 'hinten links'),
+                                ('tire_fr', (795, 608), true, 'vorn rechts'),
+                                ('tire_rr', (1198, 520), true, 'hinten rechts')
+                            ] %}
+                            <g class="ov-dot-g{{ ' ov-ghost' if ghost else '' }}">
+                                <title>{{ name }}: {{ st[key].state if st.get(key) else '–' }} {{ st[key].unit if st.get(key) and st[key].unit else '' }}</title>
+                                <circle class="ov-dot-ring" cx="{{ xy[0] }}" cy="{{ xy[1] }}" r="13"/>
+                                <circle class="ov-dot" cx="{{ xy[0] }}" cy="{{ xy[1] }}" r="7"/>
                             </g>
-                            <g class="ov ov-ghost">
-                                <line class="ov-line" x1="800" y1="652" x2="800" y2="690"/>
-                                <circle class="ov-dot" cx="800" cy="652" r="10"/>
-                                <g class="ov-pill" transform="translate(715,690)">
-                                    <rect width="170" height="64" rx="10"/>
-                                    <text class="pv" x="85" y="28" text-anchor="middle">{{ st.tire_fr.state if st.get('tire_fr') else '–' }}</text>
-                                    <text class="pl" x="85" y="50" text-anchor="middle">vorn rechts</text>
-                                </g>
-                                <line class="ov-line" x1="1205" y1="650" x2="1205" y2="690"/>
-                                <circle class="ov-dot" cx="1205" cy="650" r="10"/>
-                                <g class="ov-pill" transform="translate(1120,690)">
-                                    <rect width="170" height="64" rx="10"/>
-                                    <text class="pv" x="85" y="28" text-anchor="middle">{{ st.tire_rr.state if st.get('tire_rr') else '–' }}</text>
-                                    <text class="pl" x="85" y="50" text-anchor="middle">hinten rechts</text>
-                                </g>
-                            </g>
+                            {% endfor %}
                         </svg>
-                        {# Overlay Heck: Ladeklappe + Heckklappe, Werte deutsch #}
+                        {# Overlay Heck: Heckklappe am Tailgate (sichtbar),
+                           Ladeklappe als gestrichelter Punkt auf der
+                           verdeckten rechten Seite (Auftrag 28.12.) #}
                         <svg id="overlayRear" class="car-overlay d-none" viewBox="0 0 1360 780"
-                             aria-hidden="true" focusable="false">
-                            <line class="ov-line" x1="218" y1="359" x2="218" y2="236"/>
-                            <circle class="ov-dot" cx="218" cy="359" r="10"/>
-                            <g class="ov-pill" transform="translate(118,172)">
-                                <rect width="200" height="64" rx="10"/>
-                                <text class="pv" x="100" y="28" text-anchor="middle">{{ de_state(st.deck_lid.state) if st.get('deck_lid') else '–' }}</text>
-                                <text class="pl" x="100" y="50" text-anchor="middle">Heckklappe</text>
+                             aria-label="Heckklappen- und Ladeklappen-Marker" role="img">
+                            <g class="ov-dot-g">
+                                <title>Heckklappe: {{ de_state(st.deck_lid.state) if st.get('deck_lid') else '–' }}</title>
+                                <circle class="ov-dot-ring" cx="250" cy="370" r="13"/>
+                                <circle class="ov-dot" cx="250" cy="370" r="7"/>
                             </g>
-                            <line class="ov-line" x1="592" y1="351" x2="764" y2="274"/>
-                            <circle class="ov-dot" cx="592" cy="351" r="10"/>
-                            <g class="ov-pill" transform="translate(664,210)">
-                                <rect width="200" height="64" rx="10"/>
-                                <text class="pv" x="100" y="28" text-anchor="middle">{{ de_state(st.charge_flap.state) if st.get('charge_flap') else '–' }}</text>
-                                <text class="pl" x="100" y="50" text-anchor="middle">Ladeklappe</text>
+                            <g class="ov-dot-g ov-ghost">
+                                <title>Ladeklappe: {{ de_state(st.charge_flap.state) if st.get('charge_flap') else '–' }} (verdeckte Seite)</title>
+                                <circle class="ov-dot-ring" cx="1105" cy="505" r="13"/>
+                                <circle class="ov-dot" cx="1105" cy="505" r="7"/>
                             </g>
                         </svg>
                         {% endif %}
-                        {# Hover-Steuerung (Auftrag 28.12.): Pfeile rotieren
-                           zwischen vorne/hinten, Stift fuehrt zum Foto-Upload #}
+                        {# Hover-Steuerung: Pfeile rotieren vorne/hinten,
+                           Stift fuehrt zum Foto-Upload #}
                         <div class="stage-controls">
                             <button type="button" id="viewPrev" class="stage-btn"
                                     aria-label="Ansicht drehen" title="Ansicht drehen">
@@ -163,146 +150,196 @@
                             </a>
                         </div>
                     </figure>
+                    {# Chip-Leiste: Live-Werte am Fahrzeug (Reifen, Klappen)
+                       unter der Buehne — lesbar ohne Overlay-Kaesten #}
+                    <div class="chip-strip mt-3">
+                        {% for key, name in [
+                            ('tire_fl', 'vorn li.'), ('tire_fr', 'vorn re.'),
+                            ('tire_rl', 'hinten li.'), ('tire_rr', 'hinten re.')
+                        ] %}
+                        {% if st.get(key) %}
+                        <span class="live-chip{{ ' warn' if st.get('tire_warning') and st.get('tire_warning').state == 'on' else '' }}">
+                            <span class="lc-label">{{ name }}</span>
+                            <span class="lc-value">{{ st[key].state }}{% if st[key].unit %} {{ st[key].unit }}{% endif %}</span>
+                        </span>
+                        {% endif %}
+                        {% endfor %}
+                        {% if st.get('deck_lid') %}
+                        <span class="live-chip">
+                            <span class="lc-label">Heckklappe</span>
+                            <span class="lc-value">{{ dvalue('deck_lid', st.deck_lid.state) }}</span>
+                        </span>
+                        {% endif %}
+                        {% if st.get('charge_flap') %}
+                        <span class="live-chip">
+                            <span class="lc-label">Ladeklappe</span>
+                            <span class="lc-value">{{ dvalue('charge_flap', st.charge_flap.state) }}</span>
+                        </span>
+                        {% endif %}
+                        {% if not st %}
+                        <span class="text-body-secondary small">Keine Sensordaten — Connector-Status prüfen.</span>
+                        {% endif %}
+                    </div>
                 </div>
                 <div class="col-12 col-lg-4">
-                    {# Sensoren (Auftrag 28.12.): Reifendruck steht jetzt als Marker
-                       in der Frontansicht — hier nur Warnung + uebrige Chips #}
-                    {% if st.get('tire_warning') and st.get('tire_warning').state == 'on' %}
-                    <div class="alert alert-danger py-1 px-2 small mb-2">Reifenwarnung aktiv</div>
-                    {% endif %}
-                    {% if default_stage %}
-                    <div class="text-body-secondary small mb-2">Reifendruck: Marker an der Frontansicht</div>
-                    {% endif %}
-                    <div class="d-flex flex-column gap-2">
-                        {% if st.get('charge_flap') %}
-                        <div class="card sensor-card">
-                            <div class="card-body py-2 px-3 d-flex justify-content-between">
-                                <span class="text-body-secondary small">Ladeklappe</span>
-                                <span class="small">{{ de_state(st['charge_flap'].state) }}</span>
+                    {# Status in Kategorien (Auftrag 28.12.: "KPIs nicht in
+                       Kategorien sortiert"): Reifen/Klappen stehen bereits
+                       an der Buehne, hier nur die uebrigen Werte. #}
+                    {% if st %}
+                    {# Jinja kann keine Listenkomprehensionen: ueber
+                       namespace sammeln (Auftrag 28.12.) #}
+                    {% set ns = namespace(car=[], listed=[], rest=[]) %}
+                    {% for k in st %}
+                        {% if k.startswith('tire_') or k in ('deck_lid', 'charge_flap') %}
+                            {% set ns.car = ns.car + [k] %}
+                        {% endif %}
+                    {% endfor %}
+                    {% set groups = [
+                        ('bi-battery', 'Batterie & Laden',
+                         ['soc', 'range', 'range_max_soc', 'target_soc', 'charging_active',
+                          'charging_status', 'charging_power', 'charging_power_limit',
+                          'inlet_coupler', 'inlet_lock']),
+                        ('bi-shield-lock', 'Sicherheit & Zugang',
+                         ['lock', 'theft_armed', 'windows_closed', 'tracker', 'ignition', 'park_brake']),
+                        ('bi-cpu', 'Bordtechnik', ['position', 'next_departure'])
+                    ] %}
+                    {% for icon, title, keys in groups %}
+                        {% set present = keys | select('in', st) | list %}
+                        {% if present %}
+                        <div class="cat-h"><i class="bi {{ icon }}"></i>{{ title }}</div>
+                        <div class="status-list mb-3">
+                            {% for key in present %}
+                            {% set ns.listed = ns.listed + [key] %}
+                            <div class="status-row">
+                                <span class="sr-label">{{ dlabel(key) }}</span>
+                                <span class="sr-value">{{ dvalue(key, st[key].state) }}
+                                    {%- if st[key].unit %} <span class="text-body-secondary small">{{ st[key].unit }}</span>{% endif %}
+                                    <span class="state-dot {{ tone(key, st[key].state) }}"></span>
+                                </span>
                             </div>
+                            {% endfor %}
                         </div>
                         {% endif %}
-                        {% if st.get('deck_lid') %}
-                        <div class="card sensor-card">
-                            <div class="card-body py-2 px-3 d-flex justify-content-between">
-                                <span class="text-body-secondary small">Heckklappe</span>
-                                <span class="small">{{ de_state(st['deck_lid'].state) }}</span>
-                            </div>
-                        </div>
+                    {% endfor %}
+                    {% for k in st %}
+                        {% if k not in ns.car and k not in ns.listed %}
+                            {% set ns.rest = ns.rest + [k] %}
                         {% endif %}
-                        {% if st.get('washer_fluid') %}
-                        <div class="card sensor-card">
-                            <div class="card-body py-2 px-3 d-flex justify-content-between">
-                                <span class="text-body-secondary small">Wischwasser</span>
-                                <span class="small">{{ st['washer_fluid'].state }}{% if st['washer_fluid'].unit %} <span class="text-body-secondary">{{ st['washer_fluid'].unit }}</span>{% endif %}</span>
-                            </div>
+                    {% endfor %}
+                    {% set rest = ns.rest %}
+                    {% if rest %}
+                    <div class="cat-h"><i class="bi bi-dots-grid"></i>Weitere</div>
+                    <div class="status-list">
+                        {% for key in rest %}
+                        <div class="status-row">
+                            <span class="sr-label">{{ dlabel(key) }}</span>
+                            <span class="sr-value">{{ dvalue(key, st[key].state) }}
+                                {%- if st[key].unit %} <span class="text-body-secondary small">{{ st[key].unit }}</span>{% endif %}
+                            </span>
                         </div>
-                        {% endif %}
+                        {% endfor %}
                     </div>
+                    {% endif %}
+                    {% else %}
+                        {% if vehicle_stale %}
+                        <div class="alert alert-warning">
+                            Connector antwortet, unterstützt die Fahrzeug-Endpunkte aber nicht
+                            (Version zu alt). Bitte das HA-Add-on „Spritmonitor Connector“ auf den
+                            dev-Branch aktualisieren (26.12.20-alpha); danach erscheinen hier
+                            Status, KPI und Reifendruck.
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info">Keine Fahrzeugdaten verfügbar (Connector nicht erreichbar oder keine Entities konfiguriert).</div>
+                        {% endif %}
+                    {% endif %}
                 </div>
             </div>
         </div>
     </div>
 
-    {# Fahrzeugstatus #}
-    <div class="row g-3 mb-4">
-        <div class="col-12">
-            <h2 class="h5 mb-3">Status</h2>
-        </div>
-        {% if vehicle_status and vehicle_status.status %}
-            {# Reifen/Ladeklappe/Wischwasser stehen bereits in der
-               Fahrzeugansicht oben — hier nicht doppelt ausgeben #}
-            {% for key, val in vehicle_status.status.items()
-               if not key.startswith('tire_')
-               and key not in ('charge_flap', 'washer_fluid') %}
-            <div class="col-6 col-md-4 col-lg-3">
-                <div class="card h-100">
-                    <div class="card-body py-3">
-                        <div class="text-body-secondary small mb-1">{{ dlabel(key) }}</div>
-                        <div class="h5 mb-0">{{ dvalue(key, val.state) }}{% if val.unit %} <small class="text-body-secondary">{{ val.unit }}</small>{% endif %}</div>
-                    </div>
-                </div>
-            </div>
-            {% endfor %}
-        {% else %}
-            <div class="col-12">
-                {% if vehicle_stale %}
-                <div class="alert alert-warning">
-                    Connector antwortet, unterstützt die Fahrzeug-Endpunkte aber nicht
-                    (Version zu alt). Bitte das HA-Add-on „Spritmonitor Connector“ auf den
-                    dev-Branch aktualisieren (26.12.20-alpha); danach erscheinen hier
-                    Status, KPI und Reifendruck.
-                </div>
-                {% else %}
-                <div class="alert alert-info">Keine Fahrzeugdaten verfügbar (Connector nicht erreichbar oder keine Entities konfiguriert).</div>
-                {% endif %}
-            </div>
-        {% endif %}
-    </div>
-
-    {# KPI-Kacheln im Uebersicht-Design (panel.kpi-card + kpi-chip, Auftrag 28.12.) #}
+    {# Kennzahlen in Kategorien (Auftrag 28.12.): Marke/Kennzeichen stehen
+       im Header, hier nur die restlichen KPIs, sortiert nach Themen. #}
     {% if vehicle_status and vehicle_status.kpi %}
-    <div class="mb-4">
-        <h6 class="mb-2"><i class="bi bi-funnel"></i> Kennzahlen</h6>
+    {% set kpi_groups = [
+        ('bi-battery-charging', 'Batterie & Reichweite',
+         ['battery_kwh', 'range_full', 'energy_month', 'last_charge_kwh', 'last_charge_km']),
+        ('bi-currency-euro', 'Verbrauch & Kosten',
+         ['energy_total', 'avg_kwh100', 'avg_km_kwh', 'best_kwh100', 'worst_kwh100',
+          'eco_index', 'last_charge_cost', 'last_charge_price', 'cost_per_km',
+          'cost_per_100km', 'trend']),
+        ('bi-wrench', 'Fahrt & Service',
+         ['total_km', 'rank_pos', 'rank_total', 'next_service_km', 'next_service_date'])
+    ] %}
+    {% set kpi_listed = ['make_model', 'plate'] %}
+    {% for icon, title, keys in kpi_groups %}
+        {% set present = keys | select('in', vehicle_status.kpi) | list %}
+        {% if present %}
+        <div class="cat-h"><i class="bi {{ icon }}"></i>{{ title }}</div>
         <div class="kpi-row">
-            {% for key, val in vehicle_status.kpi.items() %}
-            {% set k = key | replace('kpi_', '') %}
-            {% if 'soc' in k %}{% set chip = 'chip-success' %}{% set icon = 'bi-battery' %}
-            {% elif 'plate' in k %}{% set chip = 'chip-info' %}{% set icon = 'bi-card-checklist' %}
-            {% elif 'make' in k or 'model' in k %}{% set chip = 'chip-primary' %}{% set icon = 'bi-car-front' %}
-            {% elif 'cost' in k or 'price' in k %}{% set chip = 'chip-warning' %}{% set icon = 'bi-currency-euro' %}
-            {% elif 'eco' in k %}{% set chip = 'chip-success' %}{% set icon = 'bi-tree' %}
-            {% elif 'trend' in k %}{% set chip = 'chip-info' %}{% set icon = 'bi-graph-up-arrow' %}
-            {% elif 'service' in k %}{% set chip = 'chip-warning' %}{% set icon = 'bi-wrench' %}
-            {% elif 'rank' in k %}{% set chip = 'chip-primary' %}{% set icon = 'bi-list-ol' %}
-            {% elif 'range' in k %}{% set chip = 'chip-info' %}{% set icon = 'bi-speedometer2' %}
-            {% elif 'speed' in k %}{% set chip = 'chip-primary' %}{% set icon = 'bi-speedometer' %}
-            {% elif 'time' in k or 'date' in k or 'duration' in k %}{% set chip = 'chip-info' %}{% set icon = 'bi-clock-history' %}
-            {% elif 'odo' in k or 'distance' in k or 'total_km' in k %}{% set chip = 'chip-primary' %}{% set icon = 'bi-signpost-2' %}
-            {% elif 'battery' in k or 'energy' in k or 'kwh' in k %}{% set chip = 'chip-teal' %}{% set icon = 'bi-lightning-charge' %}
-            {% elif 'charg' in k or 'power' in k %}{% set chip = 'chip-teal' %}{% set icon = 'bi-plug' %}
-            {% elif 'regen' in k %}{% set chip = 'chip-warning' %}{% set icon = 'bi-arrow-repeat' %}
-            {% else %}{% set chip = 'chip-primary' %}{% set icon = 'bi-graph-up-arrow' %}
+            {% for key in present %}
+            {% set _ = kpi_listed.append(key) %}
+            {% set k = key %}
+            {% if 'soc' in k %}{% set chip = 'chip-success' %}{% set icon2 = 'bi-battery' %}
+            {% elif 'cost' in k or 'price' in k %}{% set chip = 'chip-warning' %}{% set icon2 = 'bi-currency-euro' %}
+            {% elif 'eco' in k %}{% set chip = 'chip-success' %}{% set icon2 = 'bi-tree' %}
+            {% elif 'trend' in k %}{% set chip = 'chip-info' %}{% set icon2 = 'bi-graph-up-arrow' %}
+            {% elif 'service' in k %}{% set chip = 'chip-warning' %}{% set icon2 = 'bi-wrench' %}
+            {% elif 'rank' in k %}{% set chip = 'chip-primary' %}{% set icon2 = 'bi-list-ol' %}
+            {% elif 'range' in k %}{% set chip = 'chip-info' %}{% set icon2 = 'bi-speedometer2' %}
+            {% elif 'odo' in k or 'distance' in k or 'total_km' in k %}{% set chip = 'chip-primary' %}{% set icon2 = 'bi-signpost-2' %}
+            {% elif 'battery' in k or 'energy' in k or 'kwh' in k %}{% set chip = 'chip-teal' %}{% set icon2 = 'bi-lightning-charge' %}
+            {% else %}{% set chip = 'chip-primary' %}{% set icon2 = 'bi-graph-up-arrow' %}
             {% endif %}
             <div class="panel kpi-card">
                 <div class="kpi-slot kpi-slot-top">&nbsp;</div>
-                <div class="kpi-slot kpi-slot-icon"><span class="kpi-chip {{ chip }}"><i class="bi {{ icon }}"></i></span></div>
-                <div class="kpi-slot kpi-slot-value">{{ dvalue(k, val.state) }}{% if val.unit %} <small class="text-body-secondary">{{ val.unit }}</small>{% endif %}</div>
+                <div class="kpi-slot kpi-slot-icon"><span class="kpi-chip {{ chip }}"><i class="bi {{ icon2 }}"></i></span></div>
+                <div class="kpi-slot kpi-slot-value">{{ dvalue(k, vehicle_status.kpi[k].state) }}{% if vehicle_status.kpi[k].unit %} <small class="text-body-secondary">{{ vehicle_status.kpi[k].unit }}</small>{% endif %}</div>
                 <div class="kpi-slot kpi-slot-label">{{ dlabel(k) }}</div>
             </div>
             {% endfor %}
         </div>
-    </div>
-    {% endif %}
-
-    {# Bordcomputer #}
-    {% if vehicle_status and vehicle_status.trip %}
-    <div class="row g-3 mb-4">
-        <div class="col-12">
-            <h2 class="h5 mb-3">Bordcomputer</h2>
-        </div>
-        {% for key, val in vehicle_status.trip.items() %}
-        <div class="col-6 col-md-4 col-lg-3">
-            <div class="card h-100">
-                <div class="card-body py-3">
-                    <div class="text-body-secondary small mb-1">{{ dlabel(key) }}</div>
-                    <div class="h5 mb-0">{{ dvalue(key, val.state) }}{% if val.unit %} <small class="text-body-secondary">{{ val.unit }}</small>{% endif %}</div>
-                </div>
-            </div>
+        {% endif %}
+    {% endfor %}
+    {% set kpi_rest = vehicle_status.kpi.keys() | reject('in', kpi_listed) | list %}
+    {% if kpi_rest %}
+    <div class="cat-h"><i class="bi bi-dots-grid"></i>Weitere</div>
+    <div class="kpi-row">
+        {% for key in kpi_rest %}
+        <div class="panel kpi-card">
+            <div class="kpi-slot kpi-slot-top">&nbsp;</div>
+            <div class="kpi-slot kpi-slot-icon"><span class="kpi-chip chip-primary"><i class="bi bi-graph-up-arrow"></i></span></div>
+            <div class="kpi-slot kpi-slot-value">{{ dvalue(key, vehicle_status.kpi[key].state) }}{% if vehicle_status.kpi[key].unit %} <small class="text-body-secondary">{{ vehicle_status.kpi[key].unit }}</small>{% endif %}</div>
+            <div class="kpi-slot kpi-slot-label">{{ dlabel(key) }}</div>
         </div>
         {% endfor %}
+    </div>
+    {% endif %}
+    {% endif %}
+
+    {# Bordcomputer (eigene Kategorie, bleibt) #}
+    {% if vehicle_status and vehicle_status.trip %}
+    <div class="mb-4">
+        <div class="cat-h"><i class="bi bi-speedometer"></i>Bordcomputer</div>
+        <div class="kpi-row">
+            {% for key, val in vehicle_status.trip.items() %}
+            <div class="panel kpi-card">
+                <div class="kpi-slot kpi-slot-top">&nbsp;</div>
+                <div class="kpi-slot kpi-slot-icon"><span class="kpi-chip chip-primary"><i class="bi bi-signpost-2"></i></span></div>
+                <div class="kpi-slot kpi-slot-value">{{ dvalue(key, val.state) }}{% if val.unit %} <small class="text-body-secondary">{{ val.unit }}</small>{% endif %}</div>
+                <div class="kpi-slot kpi-slot-label">{{ dlabel(key) }}</div>
+            </div>
+            {% endfor %}
+        </div>
     </div>
     {% endif %}
 
     {# SOC/Reichweiten-Verlauf #}
     {% if vehicle_history and vehicle_history.series %}
-    <div class="row g-3">
-        <div class="col-12">
-            <h2 class="h5 mb-3">Verlauf ({{ vehicle_history.days }} Tage)</h2>
-            <div class="card">
-                <div class="card-body">
-                    <div class="history-wrap"><canvas id="historyChart"></canvas></div>
-                </div>
+    <div class="mb-2">
+        <div class="cat-h"><i class="bi bi-graph-down"></i>Verlauf ({{ vehicle_history.days }} Tage)</div>
+        <div class="panel">
+            <div class="card-body">
+                <div class="history-wrap"><canvas id="historyChart"></canvas></div>
             </div>
         </div>
     </div>

@@ -4,6 +4,12 @@
 
     const select = document.getElementById('sessionSelect');
     const canvas = document.getElementById('chargeCurveChart');
+
+    // Theme-faehige Chart-Farben (Auftrag 28.12.): --chart-* Variablen
+    function cssVar(name, fallback) {
+        var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+        return (v || '').trim() || fallback;
+    }
     const loading = document.getElementById('curveLoading');
     const errorDiv = document.getElementById('curveError');
     if (!select || !canvas) return;
@@ -196,6 +202,26 @@
             loading.style.display = 'none';
         }
     });
+
+    // Theme-Wechsel: Achsen/Tooltip der Kurve neu faerben (Auftrag 28.12.)
+    window.addEventListener('themechange', function() {
+        if (!chart) return;
+        const t = cssVar('--chart-text', '#666666');
+        const g = cssVar('--chart-grid', 'rgba(148, 163, 184, 0.15)');
+        if (chart.options.plugins && chart.options.plugins.tooltip) {
+            chart.options.plugins.tooltip.backgroundColor =
+                cssVar('--chart-tip-bg', 'rgba(10, 15, 25, 0.94)');
+            chart.options.plugins.tooltip.titleColor =
+                cssVar('--chart-tip-title', '#e6edf3');
+            chart.options.plugins.tooltip.bodyColor =
+                cssVar('--chart-tip-body', '#c3cfd9');
+        }
+        Object.values(chart.options.scales || {}).forEach(function(scale) {
+            if (scale.grid) scale.grid.color = g;
+            if (scale.ticks) scale.ticks.color = t;
+        });
+        chart.update();
+    });
 })();
 // ---------------------------------------------------------------------
 // SOC-Band + Lade-KPI (Auftrag 28.12., Ideen-Screenshot 05):
@@ -204,6 +230,11 @@
 // ---------------------------------------------------------------------
 (function() {
     'use strict';
+    // Theme-faehige Chart-Farben (Auftrag 28.12.): --chart-* Variablen
+    function cssVar(name, fallback) {
+        var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+        return (v || '').trim() || fallback;
+    }
     function readJson(id) {
         var el = document.getElementById(id);
         if (!el) return null;
@@ -291,7 +322,8 @@
         mins.push(Math.min.apply(null, vals));
     });
     var ctx = canvas.getContext('2d');
-    new Chart(ctx, {
+    function makeBand() {
+    return new Chart(ctx, {
         type: 'line',
         data: {
             labels: labels,
@@ -313,9 +345,10 @@
             plugins: {
                 legend: { display: false },
                 tooltip: {
-                    backgroundColor: 'rgba(10, 15, 25, 0.94)',
+                    backgroundColor: cssVar('--chart-tip-bg', 'rgba(10, 15, 25, 0.94)'),
                     borderColor: 'rgba(34, 211, 238, 0.35)', borderWidth: 1,
-                    titleColor: '#e6edf3', bodyColor: '#c3cfd9', padding: 10,
+                    titleColor: cssVar('--chart-tip-title', '#e6edf3'),
+                    bodyColor: cssVar('--chart-tip-body', '#c3cfd9'), padding: 10,
                     callbacks: {
                         label: function(c) {
                             return c.dataset.label + ': ' + fmt(c.parsed.y, 0) + ' %';
@@ -325,19 +358,26 @@
             },
             scales: {
                 x: {
-                    grid: { color: 'rgba(148, 163, 184, 0.10)' },
+                    grid: { color: cssVar('--chart-grid', 'rgba(148, 163, 184, 0.10)') },
                     border: { display: false },
-                    ticks: { color: '#8494a7', font: { size: 10 },
+                    ticks: { color: cssVar('--chart-text', '#8494a7'), font: { size: 10 },
                         maxRotation: 0, autoSkip: true, maxTicksLimit: 10 }
                 },
                 y: {
                     type: 'linear', min: 0, max: 100,
-                    grid: { color: 'rgba(148, 163, 184, 0.10)' },
+                    grid: { color: cssVar('--chart-grid', 'rgba(148, 163, 184, 0.10)') },
                     border: { display: false },
-                    ticks: { color: '#8494a7', font: { size: 10 },
+                    ticks: { color: cssVar('--chart-text', '#8494a7'), font: { size: 10 },
                         callback: function(v) { return v + ' %'; } }
                 }
             }
         }
+    });
+    }
+
+    var bandChart = makeBand();
+    window.addEventListener('themechange', function() {
+        bandChart.destroy();
+        bandChart = makeBand();
     });
 })();

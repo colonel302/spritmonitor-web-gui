@@ -247,6 +247,14 @@
         if (!THEMES.includes(theme)) { theme = 'neon'; }
         applyTheme(theme);
 
+        // Theme-Wechsel auch fuer eigene Seiten-Charts melden (Auftrag
+        // 28.12.: app-vehicle/app-trips/app-charges lesen die
+        // --chart-* Variablen und zeichnen neu).
+        function notifyTheme() {
+            window.dispatchEvent(new CustomEvent('themechange', { detail: theme }));
+        }
+        notifyTheme();
+
         themeBtns.forEach(b => b.addEventListener('click', () => {
             const name = b.getAttribute('data-theme-btn');
             applyTheme(name);
@@ -259,6 +267,7 @@
             recolorChart(window.kmChart);
             recolorChart(window.durChart);
             recolorChart(window.powerChart);
+            notifyTheme();
         }));
 
 // "Heute"-Button: setzt Start auf 00:00 und Ende auf jetzt

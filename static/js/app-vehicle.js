@@ -44,6 +44,13 @@
     const canvas = document.getElementById('historyChart');
     if (!canvas) return;
 
+    // Theme-faehige Chart-Farben (Auftrag 28.12.): Werte aus den
+    // --chart-* CSS-Variablen, beim Theme-Wechsel neu gezeichnet.
+    function cssVar(name, fallback) {
+        var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+        return (v || '').trim() || fallback;
+    }
+
     const ctx = canvas.getContext('2d');
     const datasets = [];
     const labels = [];
@@ -114,7 +121,8 @@
 
     if (datasets.length === 0) return;
 
-    new Chart(ctx, {
+    function makeChart() {
+    return new Chart(ctx, {
         type: 'line',
         data: { labels, datasets },
         options: {
@@ -127,7 +135,7 @@
                     position: 'top',
                     align: 'end',
                     labels: {
-                        color: '#9fb0c3',
+                        color: cssVar('--chart-text', '#9fb0c3'),
                         usePointStyle: true,
                         pointStyle: 'line',
                         boxWidth: 22,
@@ -136,11 +144,11 @@
                     }
                 },
                 tooltip: {
-                    backgroundColor: 'rgba(10, 15, 25, 0.94)',
-                    borderColor: 'rgba(34, 211, 238, 0.35)',
+                    backgroundColor: cssVar('--chart-tip-bg', 'rgba(10, 15, 25, 0.94)'),
+                    borderColor: cssVar('--chart-tip-border', 'rgba(34, 211, 238, 0.35)'),
                     borderWidth: 1,
-                    titleColor: '#e6edf3',
-                    bodyColor: '#c3cfd9',
+                    titleColor: cssVar('--chart-tip-title', '#e6edf3'),
+                    bodyColor: cssVar('--chart-tip-body', '#c3cfd9'),
                     padding: 10,
                     cornerRadius: 8,
                     callbacks: {
@@ -158,10 +166,10 @@
             scales: {
                 x: {
                     display: true,
-                    grid: { color: 'rgba(148, 163, 184, 0.10)' },
+                    grid: { color: cssVar('--chart-grid', 'rgba(148, 163, 184, 0.10)') },
                     border: { display: false },
                     ticks: {
-                        color: '#8494a7',
+                        color: cssVar('--chart-text', '#8494a7'),
                         font: { size: 10 },
                         maxRotation: 0,
                         autoSkip: true,
@@ -175,9 +183,9 @@
                     title: { display: true, text: 'SOC (%)', color: '#12b386', font: { size: 11 } },
                     min: 0,
                     max: 100,
-                    grid: { color: 'rgba(148, 163, 184, 0.10)' },
+                    grid: { color: cssVar('--chart-grid', 'rgba(148, 163, 184, 0.10)') },
                     border: { display: false },
-                    ticks: { color: '#8494a7', font: { size: 10 }, callback: v => v + ' %' }
+                    ticks: { color: cssVar('--chart-text', '#8494a7'), font: { size: 10 }, callback: v => v + ' %' }
                 },
                 y1: {
                     type: 'linear',
@@ -186,9 +194,18 @@
                     title: { display: true, text: 'Reichweite (km)', color: '#ff7308', font: { size: 11 } },
                     grid: { drawOnChartArea: false },
                     border: { display: false },
-                    ticks: { color: '#8494a7', font: { size: 10 }, callback: v => v + ' km' }
+                    ticks: { color: cssVar('--chart-text', '#8494a7'), font: { size: 10 }, callback: v => v + ' km' }
                 }
             }
         }
+    });
+    }
+
+    var chart = makeChart();
+    // Theme-Wechsel: Chart neu bauen, damit die --chart-* Variablen
+    // neu ausgewertet werden (Auftrag 28.12.)
+    window.addEventListener('themechange', function() {
+        chart.destroy();
+        chart = makeChart();
     });
 })();
