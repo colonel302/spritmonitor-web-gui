@@ -134,11 +134,14 @@
        Pills ausgeblendet, die Chip-Leiste traegt die Werte.
        Koordinaten im Canvas 1360x780.
        --------------------------------------------------------------- #}
-    {# Koordinaten pixelgenau nachgemessen (Kreuzhair-Crops, Auftrag
-       28.12. Nachstieg): Stern (249,446), Wischer (545,291),
-       Frontseitenfenster (850,225), Tuergriff (935,343),
-       Vorne links (665,511), Hinten links (1120,455); verdeckte
-       rechte Reifen unter der Schwelle projected. #}
+    {# Koordinaten pixelgenau nachgemessen (100px-Gitter auf den
+       normalisierten 1360x780-Canvas, Auftrag 28.12. Nachstieg):
+       Front: Stern (249,446), Wischer (545,291), Fenster vorn links
+       (870,320), Fenster hinten links (1000,310), Tuergriff (935,343),
+       Reifen vorn/hinten links (665,511)/(1120,455).
+       Heck: sichtbare rechte Nahe (tire_rr 603,508, tire_fr 1130,460);
+       linke Reifen verdeckt -> Ghost an der Schwelle (690,555)/(1060,520);
+       rechte Fenster (720,285)/(920,275). #}
     {# Auftrag 28.12. Nachstieg: hinten rechts nur in der Heckansicht
        (in der Frontansicht sitzt der Punkt auf der sichtbaren LINKEN
        Seite); Fenster je Seite: vorn links/hinten links in der Front-
@@ -146,8 +149,8 @@
     {% set hs_front = [
         ('tire_fr', (330, 555), true, 'Vorn rechts', [(330, 555), (640, 70), (250, 70)], (250, 70)),
         ('wash_water', (545, 291), false, 'Wischwasser', [(545, 291), (520, 70)], (520, 70)),
-        ('window_rear_left', (640, 240), false, 'Fenster hinten links', [(640, 240), (790, 70)], (790, 70)),
-        ('window_front_left', (800, 200), false, 'Fenster vorn links', [(800, 200), (1060, 70)], (1060, 70)),
+        ('window_rear_left', (1000, 310), false, 'Fenster hinten links', [(1000, 310), (1060, 70)], (1060, 70)),
+        ('window_front_left', (870, 320), false, 'Fenster vorn links', [(870, 320), (790, 70)], (790, 70)),
         ('theft_armed', (249, 446), false, 'Diebstahlwarnanlage', [(249, 446), (250, 730)], (250, 730)),
         ('tire_fl', (665, 511), false, 'Vorn links', [(665, 511), (560, 730)], (560, 730)),
         ('tire_rl', (1120, 455), false, 'Hinten links', [(1120, 455), (850, 730)], (850, 730)),
@@ -155,13 +158,13 @@
     ] %}
     {% set hs_rear = [
         ('deck_lid', (250, 365), false, 'Heckklappe', [(250, 365), (120, 70)], (120, 70)),
-        ('tire_rl', (350, 525), false, 'Hinten links', [(350, 525), (330, 70)], (330, 70)),
+        ('tire_rl', (690, 555), true, 'Hinten links', [(690, 555), (250, 730)], (250, 730)),
         ('tire_rr', (603, 508), false, 'Hinten rechts', [(603, 508), (560, 70)], (560, 70)),
         ('charge_flap', (574, 341), false, 'Ladeklappe', [(574, 341), (760, 70)], (760, 70)),
         ('tire_fr', (1130, 460), false, 'Vorn rechts', [(1130, 460), (980, 70)], (980, 70)),
-        ('tire_fl', (1195, 525), true, 'Vorn links', [(1195, 525), (1240, 70)], (1240, 70)),
-        ('window_rear_right', (720, 270), false, 'Fenster hinten rechts', [(720, 270), (700, 730)], (700, 730)),
-        ('window_front_right', (890, 285), false, 'Fenster vorn rechts', [(890, 285), (950, 730)], (950, 730))
+        ('tire_fl', (1060, 520), true, 'Vorn links', [(1060, 520), (760, 730)], (760, 730)),
+        ('window_rear_right', (720, 285), false, 'Fenster hinten rechts', [(720, 285), (700, 730)], (700, 730)),
+        ('window_front_right', (920, 275), false, 'Fenster vorn rechts', [(920, 275), (950, 730)], (950, 730))
     ] %}
     {# Diagnose (Auftrag 28.12.): Wischwasser/Fenster fehlen still, wenn der
        Connector ein Aelteres Add-on ist (Keys nicht im Status) — dann
