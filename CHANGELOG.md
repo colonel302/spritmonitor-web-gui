@@ -4,17 +4,6 @@ Der Changelog beschreibt immer nur die **aktuellste** Version.
 Die Pre-Release-Historie (26.12.x-alpha) ist archiviert und wird im Repo
 nicht mehr gefuehrt.
 
-## 26.12.28-alpha — Pre-Release (28.12.2026, Branch dev)
-
-- **Fahrzeug-Unterseiten** — Neue Seiten `/vehicle` (Status, KPI, Bordcomputer,
-  SOC/Reichweiten-Verlauf), `/trips` (Bordcomputer + Fahrt-Liste aus
-  Connector-Logging), `/charges` (Ladekurven je Session: Power + SOC über
-  Session-Fenster). Navigation erweitert; Graceful-Degradation ohne Connector.
-- **Mock-Daten** — `MOCK_VEHICLE_STATUS`, `MOCK_VEHICLE_HISTORY`, `MOCK_TRIPS`
-  für lokale Tests ohne laufenden Connector (GUI_MOCK=1).
-- **3D-Platzhalter** — Stilisierte Limousine (Three.js procedural) folgt in
-  späterer Runde; aktuell Platzhalter-Div mit Hinweis.
-
 ## 26.12.27 — Release (28.12.2026)
 
 - **Donut-Renderer: Aussenkante der Naht-Kappen korrigiert** — Der Tangenten-
