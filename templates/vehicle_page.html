@@ -4,16 +4,10 @@
 <div class="container-fluid px-0">
     <h1 class="mb-4"><i class="bi bi-car-front me-2"></i>Fahrzeug</h1>
 
-    {# 3D-Ansicht (Platzhalter — Three.js procedural sedan folgt) #}
+    {# 3D-Ansicht (stilisierte Limousine, Three.js procedural) #}
     <div class="card mb-4">
-        <div class="card-body">
-            <div id="vehicle-3d" style="height: 300px; background: linear-gradient(135deg, #1a1d29 0%, #0f1117 100%); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
-                <div class="text-center text-body-secondary">
-                    <i class="bi bi-box3d" style="font-size: 3rem;"></i>
-                    <p class="mt-2 mb-0">3D-Ansicht (stilisierte Limousine)</p>
-                    <small class="text-body-tertiary">Three.js procedural · Farbe nachlackierbar · GLB-Slot offen</small>
-                </div>
-            </div>
+        <div class="card-body p-0">
+            <div id="vehicle-3d" style="height: 400px; background: #0f1117; border-radius: 8px;"></div>
         </div>
     </div>
 
@@ -95,9 +89,15 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='vendor/js/three.min.js') }}?v={{ cache_key }}"></script>
+<script src="{{ url_for('static', filename='vendor/js/OrbitControls.js') }}?v={{ cache_key }}"></script>
 <script>
     // Fahrzeughistorie fuer app-vehicle.js (dev-Alpha, 28.12.)
     window.__VEHICLE_HISTORY__ = {{ vehicle_history | tojson }};
+    // Fahrzeugfarbe (Override via window.__CAR_PAINT__, z. B. 0x1e3a5f für dunkelblau)
+    // window.__CAR_PAINT__ = 0x1e3a5f;
+    // GLB-Slot (später: window.__CAR_GLB_URL__ = '/static/models/vehicle.glb';)
 </script>
 <script src="{{ url_for('static', filename='js/app-vehicle.js') }}?v={{ cache_key }}" defer></script>
+<script src="{{ url_for('static', filename='js/app-vehicle-3d.js') }}?v={{ cache_key }}" defer></script>
 {% endblock %}
