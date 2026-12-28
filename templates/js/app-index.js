@@ -228,49 +228,29 @@
         };
         Chart.register(neonHaloPlugin);
 
-        // Einheitliche Donut-Naehte (Auftrag 28.12.): Chart.js 'spacing'
-        // verkleinert jeden Bogen um einen Winkel, der PROPORTIONAL zum
-        // eigenen Bogen ist (f = g*s/(2*(t+s))) und radial konstant bleibt
-        // — die Nahte fallen keilfoermig zusammen und sind zwischen
-        // ungleich grossen Bogeln unterschiedlich breit. Fix: Boegen ohne
-        // spacing zeichnen und pro Naht eine radial konstant breite Linie
-        // (5px) mit destination-out aus dem Canvas loeschen: parallele
-        // Kanten, gleiche Breite an allen Nahten, unabhaengig von den
-        // Nachbarn. Laeuft nach neonHalo (Registration danach), damit der
-        // Spalt auch den Glow durchschneidet. Ein Einzelbogen =
-        // geschlossener Ring ohne Naht (kein kuenstlicher Spalt mehr).
+        // Einheitliche Donut-Naehte als REINE GEOMETRIE (Auftrag 28.12.,
+        // Nachzug 26.12.21): jeder Bogen wird beidseitig um delta/2 verkuert,
+        // delta = 5px / Mittelradius — gleiche Naht an jeder Naht, unabhaengig
+        // von den Nachbarn (der alte Chart.js-'spacing' war proportional zum
+        // eigenen Bogen). Keine destination-out-Loeschstrahlung: deren
+        // Compositing-Kante erzeugte in manchen Browser-Engines dunkle Saeume
+        // an den Keil-Kanten (Auftrag 28.12.). Die Naht ist jetzt ein
+        // normaler transparenter Streifen mit regulärem Anti-Aliasing.
+        // Ein Einzelbogen = geschlossener Ring ohne Naht.
         const donutSeamPlugin = {
             id: 'donutSeam',
-            afterDatasetsDraw(chart) {
-                const ctx = chart.ctx;
+            beforeDatasetsDraw(chart) {
                 chart.data.datasets.forEach((ds, di) => {
                     const meta = chart.getDatasetMeta(di);
                     if (meta.type !== 'doughnut' || meta.hidden || !meta.data) return;
                     const arcs = meta.data.filter(el => el && el.endAngle - el.startAngle > 5e-4);
                     if (arcs.length < 2) return;
-                    ctx.save();
-                    ctx.globalCompositeOperation = 'destination-out';
-                    // Glow-Shadow explizit abschalten: die Loeschstrafe darf
-                    // nicht von einer geerbten shadowBlur-Statushaengigkeit
-                    // abhaengig sein (Browser-Engines composen Schatten bei
-                    // destination-out unterschiedlich)
-                    ctx.shadowBlur = 0;
-                    ctx.shadowColor = 'transparent';
-                    ctx.lineWidth = 5;
-                    ctx.lineCap = 'butt';
-                    ctx.strokeStyle = 'rgba(0,0,0,1)'; // nur das Alpha zaehlt
+                    const a0 = arcs[0];
+                    const delta = 5 / ((a0.innerRadius + a0.outerRadius) / 2);
                     for (const el of arcs) {
-                        const a = el.endAngle; // Naht = Ende == Beginn des naechsten
-                        const cos = Math.cos(a), sin = Math.sin(a);
-                        ctx.beginPath();
-                        // Band exakt ueber die Ringdicke: weder keilfoermig
-                        // (Proportionalitaets-Fehler von 'spacing') noch als
-                        // dunkler Schlitz ueber den Glow-Rand hinaus
-                        ctx.moveTo(el.x + cos * el.innerRadius, el.y + sin * el.innerRadius);
-                        ctx.lineTo(el.x + cos * el.outerRadius, el.y + sin * el.outerRadius);
-                        ctx.stroke();
+                        el.startAngle += delta / 2;
+                        el.endAngle -= delta / 2;
                     }
-                    ctx.restore();
                 });
             }
         };
