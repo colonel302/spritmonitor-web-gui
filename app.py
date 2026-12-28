@@ -266,6 +266,98 @@ MOCK_VEHICLE = {"id": 1777912, "name": "EN-BW 33E", "make": "Mercedes-Benz",
                            "power": 354, "tankvolume": "85.0", "transmission": 2,
                            "fuelconfiguration": 5, "catalogmileage": "16.9"}}
 
+# Mock-Daten fuer Fahrzeugseiten (dev-Alpha, Auftrag 28.12.)
+MOCK_VEHICLE_STATUS = {
+    "status": {
+        "soc": {"state": "14", "unit": "%", "last_changed": "2026-12-28T13:00:00+01:00"},
+        "odometer": {"state": "5807", "unit": "km", "last_changed": "2026-12-28T12:30:00+01:00"},
+        "range": {"state": "68", "unit": "km", "last_changed": "2026-12-28T13:00:00+01:00"},
+        "range_max_soc": {"state": "382", "unit": "km", "last_changed": "2026-12-28T13:00:00+01:00"},
+        "charging_power": {"state": "0", "unit": "kW", "last_changed": "2026-12-28T10:00:00+01:00"},
+        "charging_power_limit": {"state": "165", "unit": "kW", "last_changed": "2026-12-27T20:00:00+01:00"},
+        "charging_status": {"state": "3", "unit": None, "last_changed": "2026-12-28T10:00:00+01:00"},
+        "charging_active": {"state": "off", "unit": None, "last_changed": "2026-12-28T10:00:00+01:00"},
+        "charge_flap": {"state": "closed", "unit": None, "last_changed": "2026-12-28T10:00:00+01:00"},
+        "inlet_coupler": {"state": "connected", "unit": None, "last_changed": "2026-12-28T10:00:00+01:00"},
+        "inlet_lock": {"state": "locked", "unit": None, "last_changed": "2026-12-28T10:00:00+01:00"},
+        "target_soc": {"state": "80", "unit": "%", "last_changed": "2026-12-27T20:00:00+01:00"},
+        "lock": {"state": "locked", "unit": None, "last_changed": "2026-12-28T08:00:00+01:00"},
+        "ignition": {"state": "0", "unit": None, "last_changed": "2026-12-28T10:00:00+01:00"},
+        "park_brake": {"state": "on", "unit": None, "last_changed": "2026-12-28T10:00:00+01:00"},
+        "theft_armed": {"state": "on", "unit": None, "last_changed": "2026-12-28T08:00:00+01:00"},
+        "windows_closed": {"state": "on", "unit": None, "last_changed": "2026-12-28T08:00:00+01:00"},
+        "deck_lid": {"state": "off", "unit": None, "last_changed": "2026-12-28T08:00:00+01:00"},
+        "tire_fl": {"state": "290", "unit": "kPa", "last_changed": "2026-12-28T12:00:00+01:00"},
+        "tire_fr": {"state": "295", "unit": "kPa", "last_changed": "2026-12-28T12:00:00+01:00"},
+        "tire_rl": {"state": "275", "unit": "kPa", "last_changed": "2026-12-28T12:00:00+01:00"},
+        "tire_rr": {"state": "280", "unit": "kPa", "last_changed": "2026-12-28T12:00:00+01:00"},
+        "tire_warning": {"state": "off", "unit": None, "last_changed": "2026-12-28T12:00:00+01:00"},
+        "tracker": {"state": "home", "unit": None, "last_changed": "2026-12-28T13:00:00+01:00"},
+        "next_departure": {"state": "2026-12-29T07:30:00+01:00", "unit": None, "last_changed": "2026-12-27T20:00:00+01:00"},
+    },
+    "kpi": {
+        "make_model": {"state": "Mercedes-Benz CLA-Klasse", "unit": None, "last_changed": None},
+        "plate": {"state": "EN BW 33E", "unit": None, "last_changed": None},
+        "total_km": {"state": "5807", "unit": "km", "last_changed": None},
+        "battery_kwh": {"state": "85", "unit": "kWh", "last_changed": None},
+        "energy_total": {"state": "593.49", "unit": "kWh", "last_changed": None},
+        "avg_kwh100": {"state": "23.78", "unit": "kWh/100km", "last_changed": None},
+        "avg_km_kwh": {"state": "4.21", "unit": "km/kWh", "last_changed": None},
+        "range_full": {"state": "357", "unit": "km", "last_changed": None},
+        "energy_month": {"state": "198.72", "unit": "kWh", "last_changed": None},
+        "last_charge_km": {"state": "5517", "unit": "km", "last_changed": None},
+        "last_charge_cost": {"state": "11.66", "unit": "€", "last_changed": None},
+        "last_charge_kwh": {"state": "41.65", "unit": "kWh", "last_changed": None},
+        "last_charge_price": {"state": "0.28", "unit": "€/kWh", "last_changed": None},
+        "rank_pos": {"state": "11", "unit": None, "last_changed": None},
+        "rank_total": {"state": "12", "unit": None, "last_changed": None},
+        "best_kwh100": {"state": "18.2", "unit": "kWh/100km", "last_changed": None},
+        "worst_kwh100": {"state": "28.9", "unit": "kWh/100km", "last_changed": None},
+        "eco_index": {"state": "7.8", "unit": None, "last_changed": None},
+        "cost_per_km": {"state": "0.0884", "unit": "€/km", "last_changed": None},
+        "cost_per_100km": {"state": "8.84", "unit": "€/100km", "last_changed": None},
+        "trend": {"state": "steigend", "unit": None, "last_changed": None},
+        "next_service_km": {"state": "12500", "unit": "km", "last_changed": None},
+        "next_service_date": {"state": "2027-06-15", "unit": None, "last_changed": None},
+    },
+    "trip": {
+        "km": {"state": "144.3", "unit": "km", "last_changed": "2026-12-28T12:00:00+01:00"},
+        "speed": {"state": "52", "unit": "km/h", "last_changed": "2026-12-28T12:00:00+01:00"},
+        "kwh100": {"state": "17.5", "unit": "kWh/100km", "last_changed": "2026-12-28T12:00:00+01:00"},
+        "km_reset": {"state": "1341.9", "unit": "km", "last_changed": "2026-12-27T18:00:00+01:00"},
+        "speed_reset": {"state": "50", "unit": "km/h", "last_changed": "2026-12-27T18:00:00+01:00"},
+        "kwh100_reset": {"state": "19.1", "unit": "kWh/100km", "last_changed": "2026-12-27T18:00:00+01:00"},
+    },
+}
+
+MOCK_VEHICLE_HISTORY = {
+    "days": 14,
+    "series": {
+        "sensor.auto_en_bw_33e_state_of_charge": [
+            ["2026-12-27T00:00:00+01:00", 78], ["2026-12-27T06:00:00+01:00", 65],
+            ["2026-12-27T12:00:00+01:00", 52], ["2026-12-27T18:00:00+01:00", 41],
+            ["2026-12-28T00:00:00+01:00", 28], ["2026-12-28T06:00:00+01:00", 18],
+            ["2026-12-28T12:00:00+01:00", 14],
+        ],
+        "sensor.auto_en_bw_33e_range_electric": [
+            ["2026-12-27T00:00:00+01:00", 276], ["2026-12-27T12:00:00+01:00", 183],
+            ["2026-12-28T00:00:00+01:00", 98], ["2026-12-28T12:00:00+01:00", 68],
+        ],
+    },
+}
+
+MOCK_TRIPS = {
+    "trips": [
+        {"start": "2026-12-27T08:15:00+01:00", "end": "2026-12-27T09:02:00+01:00",
+         "km": 12.3, "minutes": 47, "kwh": 2.1, "kwh100": 17.1, "avg_speed": 15.7},
+        {"start": "2026-12-27T14:30:00+01:00", "end": "2026-12-27T15:15:00+01:00",
+         "km": 18.7, "minutes": 45, "kwh": 3.4, "kwh100": 18.2, "avg_speed": 24.9},
+        {"start": "2026-12-28T07:45:00+01:00", "end": "2026-12-28T08:30:00+01:00",
+         "km": 22.1, "minutes": 45, "kwh": 4.2, "kwh100": 19.0, "avg_speed": 29.5},
+    ],
+    "active": {},
+}
+
 
 def _battery_capacity_kwh(vehicle: dict | None) -> float:
     """Batteriekapazitaet fuer die SOC-Schaetzung: bei EVs ist die
@@ -362,6 +454,12 @@ def mock_response(path: str, method: str, payload: dict | None) -> dict:
         return {"sessions": MOCK_SESSIONS}
     if path == "/vehicle":
         return MOCK_VEHICLE
+    if path == "/vehicle/status":
+        return MOCK_VEHICLE_STATUS
+    if path.startswith("/vehicle/history"):
+        return MOCK_VEHICLE_HISTORY
+    if path == "/trips":
+        return MOCK_TRIPS
     if path == "/command":
         _MOCK_NONCE["nonce"] = (payload or {}).get("nonce", uuid.uuid4().hex)
         return {"status": "queued"}
@@ -797,6 +895,34 @@ def index():
 def sessions_page():
     """Separate Seite fuer Ladesessions + Upload/Sync (Auftrag 24.12.)."""
     return render_template("sessions_page.html", **_index_context())
+
+
+@app.route("/vehicle")
+def vehicle_page():
+    """Fahrzeugstatus, KPI, Verlauf, 3D-Ansicht (Auftrag 28.12., dev-Alpha)."""
+    ctx = _index_context()
+    status = api_request("/vehicle/status")
+    ctx["vehicle_status"] = status if "error" not in status else {}
+    history = api_request("/vehicle/history?days=14")
+    ctx["vehicle_history"] = history if "error" not in history else {}
+    return render_template("vehicle_page.html", **ctx)
+
+
+@app.route("/trips")
+def trips_page():
+    """Bordcomputer + Fahrt-Liste aus Connector-Logging (Auftrag 28.12.)."""
+    ctx = _index_context()
+    trips = api_request("/trips")
+    ctx["trips_data"] = trips if "error" not in trips else {"trips": [], "active": {}}
+    return render_template("trips_page.html", **ctx)
+
+
+@app.route("/charges")
+def charges_page():
+    """Ladekurven je Session (Auftrag 28.12., dev-Alpha)."""
+    ctx = _index_context()
+    # Kurven werden client-seitig fuer einzelne Sessions nachgeladen
+    return render_template("charges_page.html", **ctx)
 
 
 def parse_float(value, default: float = 0.0) -> float:
@@ -1325,6 +1451,20 @@ def api_ingest_sessions():
         abort(400)
     stored, removed = store.upsert_sessions(sessions[:500])
     return jsonify(ok=True, stored=stored, removed=removed)
+
+
+@app.route("/api/curves")
+def api_curves():
+    """Ladekurven-Daten fuer die Charges-Seite (dev-Alpha, 28.12.).
+    Fragt den Connector /curves?start&end an und gibt die Rohdaten zurueck."""
+    start = request.args.get("start", "")
+    end = request.args.get("end", "")
+    if not start or not end:
+        return jsonify({"error": "start und end erforderlich"}), 400
+    result = api_request(f"/curves?start={start}&end={end}")
+    if "error" in result:
+        return jsonify(result), 502
+    return jsonify(result)
 
 
 @app.route("/settings/password", methods=["POST"])

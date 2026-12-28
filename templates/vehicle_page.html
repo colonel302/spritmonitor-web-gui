@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Fahrzeug{% endblock %}
+{% block content %}
+<div class="container-fluid px-0">
+    <h1 class="mb-4"><i class="bi bi-car-front me-2"></i>Fahrzeug</h1>
+
+    {# 3D-Ansicht (Platzhalter — Three.js procedural sedan folgt) #}
+    <div class="card mb-4">
+        <div class="card-body">
+            <div id="vehicle-3d" style="height: 300px; background: linear-gradient(135deg, #1a1d29 0%, #0f1117 100%); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                <div class="text-center text-body-secondary">
+                    <i class="bi bi-box3d" style="font-size: 3rem;"></i>
+                    <p class="mt-2 mb-0">3D-Ansicht (stilisierte Limousine)</p>
+                    <small class="text-body-tertiary">Three.js procedural · Farbe nachlackierbar · GLB-Slot offen</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Fahrzeugstatus #}
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            <h2 class="h5 mb-3">Status</h2>
+        </div>
+        {% if vehicle_status and vehicle_status.status %}
+            {% for key, val in vehicle_status.status.items() %}
+            <div class="col-6 col-md-4 col-lg-3">
+                <div class="card h-100">
+                    <div class="card-body py-3">
+                        <div class="text-body-secondary small mb-1">{{ key | replace('_', ' ') | title }}</div>
+                        <div class="h5 mb-0">{{ val.state }}{% if val.unit %} <small class="text-body-secondary">{{ val.unit }}</small>{% endif %}</div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12">
+                <div class="alert alert-info">Keine Fahrzeugdaten verfügbar (Connector nicht erreichbar oder keine Entities konfiguriert).</div>
+            </div>
+        {% endif %}
+    </div>
+
+    {# KPI-Kacheln #}
+    {% if vehicle_status and vehicle_status.kpi %}
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            <h2 class="h5 mb-3">Kennzahlen</h2>
+        </div>
+        {% for key, val in vehicle_status.kpi.items() %}
+        <div class="col-6 col-md-4 col-lg-3">
+            <div class="card h-100">
+                <div class="card-body py-3">
+                    <div class="text-body-secondary small mb-1">{{ key | replace('kpi_', '') | replace('_', ' ') | title }}</div>
+                    <div class="h5 mb-0">{{ val.state }}{% if val.unit %} <small class="text-body-secondary">{{ val.unit }}</small>{% endif %}</div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {# Bordcomputer #}
+    {% if vehicle_status and vehicle_status.trip %}
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            <h2 class="h5 mb-3">Bordcomputer</h2>
+        </div>
+        {% for key, val in vehicle_status.trip.items() %}
+        <div class="col-6 col-md-4 col-lg-3">
+            <div class="card h-100">
+                <div class="card-body py-3">
+                    <div class="text-body-secondary small mb-1">{{ key | replace('_', ' ') | title }}</div>
+                    <div class="h5 mb-0">{{ val.state }}{% if val.unit %} <small class="text-body-secondary">{{ val.unit }}</small>{% endif %}</div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {# SOC/Reichweiten-Verlauf #}
+    {% if vehicle_history and vehicle_history.series %}
+    <div class="row g-3">
+        <div class="col-12">
+            <h2 class="h5 mb-3">Verlauf ({{ vehicle_history.days }} Tage)</h2>
+            <div class="card">
+                <div class="card-body">
+                    <canvas id="historyChart" height="100"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Fahrzeughistorie fuer app-vehicle.js (dev-Alpha, 28.12.)
+    window.__VEHICLE_HISTORY__ = {{ vehicle_history | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/app-vehicle.js') }}?v={{ cache_key }}" defer></script>
+{% endblock %}

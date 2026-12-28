@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Fahrten{% endblock %}
+{% block content %}
+<div class="container-fluid px-0">
+    <h1 class="mb-4"><i class="bi bi-signpost-2 me-2"></i>Fahrten</h1>
+
+    {# Aktive Fahrt (fallsConnector trip_log aktiv) #}
+    {% if trips_data and trips_data.active and trips_data.active.start %}
+    <div class="card mb-4 border-primary">
+        <div class="card-body">
+            <h2 class="h6 mb-3"><i class="bi bi-broadcast me-2"></i>Aktive Fahrt</h2>
+            <div class="row g-2">
+                <div class="col-6 col-md-3">
+                    <div class="text-body-secondary small">Start</div>
+                    <div>{{ trips_data.active.start[:16] | replace('T', ' ') }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="text-body-secondary small">Odometer bei Start</div>
+                    <div>{{ trips_data.active.odo0 }} km</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="text-body-secondary small">SOC bei Start</div>
+                    <div>{{ trips_data.active.soc0 }} %</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {# Fahrt-Liste #}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="h6 mb-0">Vergangene Fahrten ({{ trips_data.trips | length if trips_data else 0 }})</h2>
+        </div>
+        <div class="card-body p-0">
+            {% if trips_data and trips_data.trips %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Start</th>
+                            <th>Ende</th>
+                            <th class="text-end">km</th>
+                            <th class="text-end">Min</th>
+                            <th class="text-end">kWh</th>
+                            <th class="text-end">kWh/100km</th>
+                            <th class="text-end">Ø km/h</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for trip in trips_data.trips | reverse %}
+                        <tr>
+                            <td>{{ trip.start[:16] | replace('T', ' ') }}</td>
+                            <td>{{ trip.end[:16] | replace('T', ' ') }}</td>
+                            <td class="text-end">{{ trip.km }}</td>
+                            <td class="text-end">{{ trip.minutes }}</td>
+                            <td class="text-end">{{ trip.kwh if trip.kwh else '—' }}</td>
+                            <td class="text-end">{{ trip.kwh100 if trip.kwh100 else '—' }}</td>
+                            <td class="text-end">{{ trip.avg_speed if trip.avg_speed else '—' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="p-4 text-center text-body-secondary">
+                <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                <p class="mt-2 mb-0">Noch keine Fahrten aufgezeichnet.</p>
+                <small>Der Connector loggt Fahrten automatisch (Parkbremse + Odometer, ≥0,5 km und ≥1 min).</small>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
