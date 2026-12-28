@@ -196,11 +196,15 @@
             afterDatasetsDraw(chart) {
                 if (document.documentElement.getAttribute('data-ui-theme') !== 'neon') return;
                 const ctx = chart.ctx;
-                // Basis-Rezept (straffer als 30px-Rand: naeher + saettigter,
-                // damit auf dem dunklen Panel kein blauer Rand um die Donuts
-                // entsteht) + Hover-Rezept (Neon-Text-Hover aus dem Pen:
-                // Glow wird auf dem aktiven Element staerker)
-                const BASE = [[6, 1], [20, .55]];
+                // Basis-Rezept abgeglichen an die SVG-Referenz des
+                // Auftraggebers (donut_glow.py): zwei Blur-Ebenen
+                // (stdDeviation 8 @ .85 + 3 @ .65); Canvas-shadowBlur ≈
+                // 2×stdDeviation, Donut-Radius ~98px → 16/6 statt der
+                // bisherigen 6/20: der breite 20px-Schleier ließ die
+                // Naht-Luecke ertrinken, die Referenz zeigt einen klaren
+                // dunklen Kanal mit engem Halo. + Hover-Rezept (Neon-Text-
+                // Hover aus dem Pen: Glow wird auf dem aktiven Element staerker)
+                const BASE = [[16, .85], [6, .65]];
                 const HOVER = [[10, 1], [28, .7], [48, .35]];
                 const paint = (el, ds, i, layers) => {
                     const pal = PAL[baseOf(ds, { dataIndex: i })];
@@ -308,8 +312,8 @@
                     return { x: c.x + v.x * ring, y: c.y + v.y * ring };
                 };
                 // Ecken: os/oe aussen, is/ie innen; sg = +1 Startkante, -1 Endkante
-                const Cso = ctr(u0, t0, 1, Ao, Bo), Cro = circPt(Cso, r1 - fo, fo, 1, Ao, Bo, u0, t0);
-                const Ces = ctr(u1, t1, -1, Ao, Bo), Cre = circPt(Ces, r1 - fo, fo, -1, Ao, Bo, u1, t1);
+                const Cso = ctr(u0, t0, 1, Ao, Bo), Cro = circPt(Cso, r1, fo, 1, Ao, Bo, u0, t0);
+                const Ces = ctr(u1, t1, -1, Ao, Bo), Cre = circPt(Ces, r1, fo, -1, Ao, Bo, u1, t1);
                 const Csi = ctr(u0, t0, 1, Ai, Bi), Cri = circPt(Csi, r0, fi, 1, Ai, Bi, u0, t0);
                 const Cie = ctr(u1, t1, -1, Ai, Bi), Cri2 = circPt(Cie, r0, fi, -1, Ai, Bi, u1, t1);
                 const Lso = side(u0, t0, 1, Ao), Loe = side(u1, t1, -1, Ao);

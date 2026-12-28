@@ -4,22 +4,21 @@ Der Changelog beschreibt immer nur die **aktuellste** Version.
 Die Pre-Release-Historie (26.12.x-alpha) ist archiviert und wird im Repo
 nicht mehr gefuehrt.
 
-## 26.12.26 — Release (28.12.2026)
+## 26.12.27 — Release (28.12.2026)
 
-- **Donut: eigener Arc-Renderer mit parallelen Zwischenraeumen** —
-  Chart.js verkuerzt Boegen fuer `spacing` per Winkel-Inset; die Naht-Luecke
-  wurde dadurch radial keilfoermig (Breite ∝ Radius) und rasterte je
-  Engine/Zoom unterschiedlich (Auftrag 28.12.: „Lücken ungleich breit").
-  `ArcElement.draw` ist jetzt gepatcht: die Luecke ist auf jeder Hoehne
-  exakt `spacing` px breit (parallel versetzte Kantenlines), an jeder Naht
-  identisch aufgebaut, runde Enden als Tangent-Fillets; Vollkreis-Bogen
-  (1 Bogen) = geschlossener Ring ohne Naht. Der Neon-Halo ruft `el.draw`
-  selbst auf und folgt der neuen Silhouette (Glow-Rezept unveraendert).
-  Verifikation: Naht-Schleier beider Nahte gleich (5,0/5,25 px innen),
-  Status-Ring geschlossen, Screenshots `donut-type-custom-5.png`.
-- **SOC-Spalte 4,5 ch: Prozentzeichen wieder uebereinander** — Der
-  content-breite Grid aus 26.12.25 ließ die %-Zeichen bei 1- vs. 3-stelligen
-  Angaben versetzen; jetzt feste Spaltenbreite 4,5 ch (Worst Case „100,0"
-  = 4,40 ch gemessen), Zahl links buendig am Symbol: Symbol-zu-Zahl 4,8 px,
-  %-Position ueber alle Karten/Zeilen identisch (gemessen: gleiches x pro
-  Karte und pro Spalte).
+- **Donut-Renderer: Aussenkante der Naht-Kappen korrigiert** — Der Tangenten-
+  punkt der Aussen-Fillets lag auf dem Fillet-Mittelpunktkreis (r1−fo) statt
+  auf dem Aussenkreis (r1): die Kappen an den Nahtenden verzogen sich dadurch
+  zu einer Stufe/Kerbe in der Luecke (Auftraggeber-Screenshot 28.12.). Jetzt
+  exakte Tangenten auf r1/r0: beide Nahte sauber parallel, Schleier innen
+  5,0/5,25 px, Screenshots `seam5-*.png`.
+- **Glow-Rezept an die SVG-Referenz des Auftraggebers angeglichen
+  (`donut_glow.py`)** — Zwei Blur-Ebenen (stdDeviation 8 @ .85 + 3 @ .65;
+  Canvas-shadowBlur ≈ 2×stdDeviation → 16/6) ersetzen das bisherige 6/20: der
+  breite 20px-Schleier ließ die Naht-Luecke ertrinken; die Referenz zeigt einen
+  klaren dunklen Kanal mit engem Halo — entspricht jetzt visuell der Referenz.
+- **SOC-Zellen wie in der Excel-Vorlage: Zahl rechtsbuendig in der 4,5ch-Zelle** —
+  Pixel-Analyse der Excel-Vorlage: alle Zahlen enden auf demselben x (rechter
+  Zellenrand buendig), %-Spalte fixe Position. Die Zelle wirkt damit als Zelle
+  (wie in der Vorlage), die %-Zeichen bleiben uebereinander (gemessen: gleiches
+  pct-x pro Karte/Spalte).
