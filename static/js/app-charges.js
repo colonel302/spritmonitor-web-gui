@@ -58,21 +58,54 @@
             const socData = [];
             const limitData = [];
 
-            // Labels aus Power-Serie (oder SOC)
-            const timeSeries = data[powerKey] || data[socKey] || [];
-            timeSeries.forEach(point => {
-                const dt = new Date(point[0]);
+            // Alignment-Fix (Auftrag 28.12.): die drei Serien haben
+            // unterschiedliche Zeitstempel; frueher liefen die Arrays
+            // gegen EINE Labels-Liste verschoeben (falsche/fehlende
+            // Punkte). Jetzt gemeinsame Zeitachse = Vereinigung aller
+            // Zeitstempel, je Serie vorwaerts gefuellt (Recorder-States
+            // sind sprunghaft, d.h. alter Wert bleibt gueltig bis zum
+            // naechsten Sample).
+            const maps = { power: null, soc: null, limit: null };
+            [['power', powerKey], ['soc', socKey], ['limit', limitKey]]
+                .forEach(function(pair) {
+                    if (!pair[1]) return;
+                    const map = {};
+                    data[pair[1]].forEach(function(p) {
+                        const ts = new Date(p[0]).getTime();
+                        if (isFinite(ts)) map[ts] = p[1];
+                    });
+                    maps[pair[0]] = map;
+                });
+            const names = ['power', 'soc', 'limit'];
+            const arrs = { power: powerData, soc: socData, limit: limitData };
+            const stamps = [];
+            names.forEach(function(name) {
+                if (maps[name]) Object.keys(maps[name]).forEach(function(ts) { stamps.push(+ts); });
+            });
+            stamps.sort(function(a, b) { return a - b; });
+            const last = { power: null, soc: null, limit: null };
+            stamps.forEach(function(ts, i) {
+                if (i && ts === stamps[i - 1]) return;  // Dubletten entreifen
+                const dt = new Date(ts);
                 labels.push(dt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }));
+                names.forEach(function(name) {
+                    const map = maps[name];
+                    if (map && map[ts] !== undefined) last[name] = map[ts];
+                    arrs[name].push(map ? (last[name] !== null ? last[name] : null) : null);
+                });
             });
 
-            if (powerKey) {
-                powerData.push(...data[powerKey].map(p => p[1]));
-            }
-            if (socKey) {
-                socData.push(...data[socKey].map(p => p[1]));
-            }
-            if (limitKey) {
-                limitData.push(...data[limitKey].map(p => p[1]));
+            // Hinweis fuer fehlende Serien (z. B. keine Leistungsentitaet)
+            const hint = document.getElementById('curveHint');
+            if (hint) {
+                const missing = [];
+                if (!powerKey) missing.push('Ladeleistung');
+                if (!socKey) missing.push('SOC');
+                hint.style.display = missing.length ? 'block' : 'none';
+                hint.textContent = missing.length
+                    ? 'Nicht in der Connector-Antwort gefunden: ' + missing.join(', ')
+                        + ' — entsprechende Entität im HA-Add-on prüfen.'
+                    : '';
             }
 
             const datasets = [];

@@ -411,6 +411,33 @@ def _build_mock_trips() -> dict:
 MOCK_TRIPS = _build_mock_trips()
 
 
+def _build_mock_curves() -> dict:
+    """Mock-Ladekurve mit drei Serien auf UNTERSCHIEDLICHEN Zeitrackern
+    (Leistung 5-Minuten-Takt, SOC stuendlich, Limit konstant), damit die
+    Alignment-Logik in app-charges.js testbar ist (Auftrag 28.12.)."""
+    import random
+    rng = random.Random(7)
+    t0 = datetime(2026, 12, 20, 9, 0, tzinfo=timezone.utc)
+    power, soc, limit = [], [], []
+    socv = 22.0
+    for i in range(24):
+        t = t0 + timedelta(minutes=5 * i)
+        power.append([t.isoformat(), 0.0 if i < 4 else round(50 + 30 * rng.random(), 1)])
+    for i in range(3):
+        socv = min(90.0, socv + 12.0)
+        soc.append([(t0 + timedelta(hours=i)).isoformat(), round(socv, 1)])
+    for i in range(24):
+        limit.append([(t0 + timedelta(minutes=5 * i)).isoformat(), 50.0])
+    return {
+        "sensor.auto_en_bw_33e_charging_power": power,
+        "sensor.auto_en_bw_33e_state_of_charge": soc,
+        "sensor.auto_en_bw_33e_charging_power_limit": limit,
+    }
+
+
+MOCK_CURVES = _build_mock_curves()
+
+
 def _battery_capacity_kwh(vehicle: dict | None) -> float:
     """Batteriekapazitaet fuer die SOC-Schaetzung: bei EVs ist die
     Spritmonitor-Angabe 'tankvolume' (fuelconfiguration 5) die
@@ -512,6 +539,8 @@ def mock_response(path: str, method: str, payload: dict | None) -> dict:
         return MOCK_VEHICLE_HISTORY
     if path == "/trips":
         return MOCK_TRIPS
+    if path.startswith("/curves"):
+        return MOCK_CURVES
     if path == "/command":
         _MOCK_NONCE["nonce"] = (payload or {}).get("nonce", uuid.uuid4().hex)
         return {"status": "queued"}
@@ -936,7 +965,9 @@ def _index_context():
             (vehicle.get("name") or "").strip().upper(), {}),
         custom_photo_url=url_for("vehicle_photo") if _vehicle_photo_paths()[0] else None,
         custom_photo_rear_url=url_for("vehicle_photo_rear")
-        if _vehicle_photo_paths()[1] else None)
+        if _vehicle_photo_paths()[1] else None,
+        custom_photo_profile_url=url_for("vehicle_photo_profile")
+        if _vehicle_photo_path() else None)
 
 
 @app.route("/")
@@ -1430,12 +1461,16 @@ PHOTO_MAX_BYTES = 8 * 1024 * 1024
 
 
 def _vehicle_photo_path() -> str | None:
-    """Eigenes Fahrzeugfoto aus dem State-Verzeichnis (Volume ueberlebt
-    Rebuilds), sonst None."""
-    for ext in PHOTO_EXTS:
-        p = os.path.join(DATA_DIR, f"vehicle-photo.{ext}")
-        if os.path.isfile(p):
-            return p
+    """Profilbild aus dem State-Verzeichnis (Volume ueberlebt Rebuilds),
+    sonst None. Reihenfolge: neuer Name 'vehicle-photo-profile.*', dann
+    der historische Einzel-Name 'vehicle-photo.*' (Altinstallationen).
+    Seit 28.12. wird das Profilbild NICHT mehr als Front-Ansicht
+    herhalten muessen (Auftrag: drei getrennte Bilder)."""
+    for base in ("vehicle-photo-profile", "vehicle-photo"):
+        for ext in PHOTO_EXTS:
+            p = os.path.join(DATA_DIR, f"{base}.{ext}")
+            if os.path.isfile(p):
+                return p
     return None
 
 
@@ -1449,14 +1484,17 @@ def _vehicle_photo_one(view: str) -> str | None:
 
 def _vehicle_photo_paths() -> tuple:
     """Eigenes Fahrzeugfoto paarweise (vorne/hinten, Auftrag 28.12.):
-    jedes Installers laedt sein Bild selbst hoch; das alte einzelne Foto
-    gilt als Front-Ansicht."""
-    front = _vehicle_photo_one("front") or _vehicle_photo_path()
-    return front, _vehicle_photo_one("rear")
+    streng getrennt vom Profilbild — es gibt KEINEN Fallback mehr vom
+    einzelnen Profilfoto auf die Front-Ansicht (Auftrag 28.12.: das
+    Profibild wurde wiederholt fälschlich als Front gezeigt)."""
+    return _vehicle_photo_one("front"), _vehicle_photo_one("rear")
 
 
 def _remove_vehicle_photos(view: str | None = None) -> None:
-    names = [f"vehicle-photo.{ext}" for ext in PHOTO_EXTS]
+    names = []
+    if view in (None, "profile"):
+        names += [f"vehicle-photo-profile.{ext}" for ext in PHOTO_EXTS]
+        names += [f"vehicle-photo.{ext}" for ext in PHOTO_EXTS]
     if view in (None, "front"):
         names += [f"vehicle-photo-front.{ext}" for ext in PHOTO_EXTS]
     if view in (None, "rear"):
@@ -1489,6 +1527,18 @@ def vehicle_photo_rear():
     return resp
 
 
+@app.route("/vehicle-photo/profile")
+def vehicle_photo_profile():
+    # Profibild (historischer Einzel-Upload), strikt getrennt von
+    # Front/Hinten (Auftrag 28.12.).
+    p = _vehicle_photo_path()
+    if not p:
+        abort(404)
+    resp = send_file(p)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
 @app.route("/settings")
 def settings_page():
     """Seite fuer Fahrzeugfoto-Upload und Passwort-Verwaltung (Menuepunkt)."""
@@ -1496,7 +1546,9 @@ def settings_page():
         "settings.html",
         custom_photo_url=url_for("vehicle_photo") if _vehicle_photo_paths()[0] else None,
         custom_photo_rear_url=url_for("vehicle_photo_rear")
-        if _vehicle_photo_paths()[1] else None)
+        if _vehicle_photo_paths()[1] else None,
+        custom_photo_profile_url=url_for("vehicle_photo_profile")
+        if _vehicle_photo_path() else None)
 
 
 @app.route("/settings/photo", methods=["POST"])
@@ -1505,8 +1557,8 @@ def settings_photo():
     # laedt ihr eigenes Bild hoch. Das alte einzelne Feld "photo" bleibt
     # waertskompatibel und gilt als Front-Ansicht.
     saved = []
-    for field, view in (("photo_front", "front"), ("photo_rear", "rear"),
-                        ("photo", "front")):
+    for field, view in (("photo_profile", "profile"), ("photo_front", "front"),
+                        ("photo_rear", "rear"), ("photo", "profile")):
         f = request.files.get(field)
         if not f or not f.filename:
             continue

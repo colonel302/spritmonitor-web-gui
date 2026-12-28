@@ -68,8 +68,9 @@
                        eigene Uploads (pro Ansicht, Stift an der Buehne) haben
                        Vorrang. Overlay-Marker nur bei Default-Buehne, da sie
                        auf fremden Fotos nicht site-richtig sitzen wuerden. #}
-                    {# Front = custom_photo_url (Paar-Front oder Legacy-Einzel-
-                       foto), hinten = custom_photo_rear_url #}
+                    {# Front = custom_photo_url (nur Paar-Front), hinten =
+                       custom_photo_rear_url; das Profilbild ist strikt
+                       getrennt (Auftrag 28.12.) #}
                     {% set photo_front = custom_photo_url %}
                     {% set photo_rear = custom_photo_rear_url %}
                     {% set default_stage = not photo_front and not photo_rear %}
