@@ -271,11 +271,15 @@
    scharfe Ecken, 2 px schwarzer Rand, weisse Flaeche, blauer Streifen
    mit gelbem Sternchen-Ring und D — flach wie im Original */
 /* Kennzeichen skaliert auf die volle Spaltenbreite = Breite des
-   Profilbilds (Auftrag 27.12.); Hoehe folgt dem SVG-Aspektverhaeltnis */
+   Profilbilds (Auftrag 27.12.); Hoehe folgt dem SVG-Aspektverhaeltnis.
+   Auftrag 28.12.: obergrenze, damit das Kennzeichen in der Handyansicht
+   (Spalte = 100% Breite) nicht screensgross wird */
 .smplate-img {
     width: 100%;
+    max-width: 260px;
     height: auto;
     display: block;
+    margin-inline: auto;
 }
 .smplate {
     display: inline-flex;
@@ -341,7 +345,19 @@
 .vehicle-specs .spec-value { font-weight: 700; font-size: 1.02rem; }
 @media (max-width: 575.98px) {
     .vehicle-image-column { width: 100%; }
-    .vehicle-image-column .vehicle-img { height: 150px; }
+    /* Profilbild auf dem Handy nicht croppen (Auftrag 28.12.: cover auf
+       350x150 schnitt Dach/Raeder ab): nativer Massstab, ganzes Auto,
+       zentriert, Hoehe begrenzt */
+    .vehicle-image-column .vehicle-img {
+        width: auto; max-width: 100%; height: auto; max-height: 210px;
+        object-fit: contain; margin-inline: auto; align-self: auto;
+    }
+    /* Kennzeichen auf Handybreitengeraet klein halten (Auftrag 28.12.) */
+    .smplate-img { max-width: 210px; }
+    /* Navbar-Umbruch: sechs Menuepunkte passen auf 375 px nicht in eine
+       Zeile und erzeugten horizontalen Umlauf (QA-Befund 28.12.) */
+    .navbar .navbar-nav { flex-wrap: wrap; }
+    .navbar-brand { font-size: 1.05rem; }
 }
 
 /* KPI-Icon-Chips */
