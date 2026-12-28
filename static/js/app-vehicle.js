@@ -2,6 +2,28 @@
 (function() {
     'use strict';
 
+    // Ansicht vorne/hinten umschalten (Auftrag 28.12.): anfangs vorne,
+    // Umschaltung per Button-Gruppe; beide Bilder sind groessennormalisiert
+    // (Alpha-BBox gleich breit), damit das Auto nicht springt.
+    (function() {
+        var front = document.getElementById('carFront');
+        var rear = document.getElementById('carRear');
+        var bF = document.getElementById('viewFront');
+        var bR = document.getElementById('viewRear');
+        if (!front || !rear || !bF || !bR) return;
+        function show(which) {
+            var isFront = which === 'front';
+            front.classList.toggle('d-none', !isFront);
+            rear.classList.toggle('d-none', isFront);
+            bF.classList.toggle('active', isFront);
+            bF.setAttribute('aria-pressed', String(isFront));
+            bR.classList.toggle('active', !isFront);
+            bR.setAttribute('aria-pressed', String(!isFront));
+        }
+        bF.addEventListener('click', function() { show('front'); });
+        bR.addEventListener('click', function() { show('rear'); });
+    })();
+
     // History-Chart (SOC + Reichweite). Datenquelle: CSP-konformer
     // JSON-Daten-Block #vehicle-history (Fallback: window-Variable).
     var historyData = null;

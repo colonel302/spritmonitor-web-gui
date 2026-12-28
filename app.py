@@ -905,6 +905,10 @@ def vehicle_page():
     ctx["vehicle_status"] = status if "error" not in status else {}
     history = api_request("/vehicle/history?days=14")
     ctx["vehicle_history"] = history if "error" not in history else {}
+    # 404 auf den neuen Endpunkten = Connector alive, aber zu alt (Add-on
+    # laeuft noch auf main) -> im UI unterscheidbar machen statt Raterei
+    ctx["vehicle_stale"] = ("404" in str(status.get("error", ""))
+                            or "404" in str(history.get("error", "")))
     return render_template("vehicle_page.html", **ctx)
 
 
@@ -914,6 +918,7 @@ def trips_page():
     ctx = _index_context()
     trips = api_request("/trips")
     ctx["trips_data"] = trips if "error" not in trips else {"trips": [], "active": {}}
+    ctx["trips_stale"] = "404" in str(trips.get("error", ""))
     return render_template("trips_page.html", **ctx)
 
 

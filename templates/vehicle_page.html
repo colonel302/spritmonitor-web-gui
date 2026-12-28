@@ -4,25 +4,70 @@
 <div class="container-fluid px-0">
     <h1 class="mb-4"><i class="bi bi-car-front me-2"></i>Fahrzeug</h1>
 
-    {# Fahrzeug-Fotos (Auftrag 28.12.: 3D-Modell verworfen, echte Ansichten) #}
+    {# Fahrzeug-Ansicht (Auftrag 28.12.): anfangs nur vorne, Umschalten per
+       Button; Groessen normalisiert (Alpha-BBox gleich breit, canvas 1360x780) #}
     <div class="card mb-4">
         <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 mb-0">Fahrzeugansicht</h2>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Ansicht wechseln">
+                    <button type="button" id="viewFront" class="btn btn-outline-primary active"
+                            aria-pressed="true">Vorne</button>
+                    <button type="button" id="viewRear" class="btn btn-outline-primary"
+                            aria-pressed="false">Hinten</button>
+                </div>
+            </div>
             <div class="row g-3">
-                <div class="col-12 col-md-6">
+                <div class="col-12 col-lg-8">
                     <figure class="mb-0">
-                        <img src="{{ url_for('static', filename='img/cla-vorne.webp') }}?v={{ cache_key }}"
+                        <img id="carFront"
+                             src="{{ url_for('static', filename='img/cla-vorne.webp') }}?v={{ cache_key }}"
                              alt="Mercedes-Benz CLA Shooting Brake, Frontansicht"
                              class="img-fluid rounded car-photo" loading="lazy">
-                        <figcaption class="text-body-secondary small mt-2 text-center">Vorne</figcaption>
+                        <img id="carRear"
+                             src="{{ url_for('static', filename='img/cla-hinten.webp') }}?v={{ cache_key }}"
+                             alt="Mercedes-Benz CLA Shooting Brake, Heckansicht"
+                             class="img-fluid rounded car-photo d-none" loading="lazy">
                     </figure>
                 </div>
-                <div class="col-12 col-md-6">
-                    <figure class="mb-0">
-                        <img src="{{ url_for('static', filename='img/cla-hinten.webp') }}?v={{ cache_key }}"
-                             alt="Mercedes-Benz CLA Shooting Brake, Heckansicht"
-                             class="img-fluid rounded car-photo" loading="lazy">
-                        <figcaption class="text-body-secondary small mt-2 text-center">Hinten</figcaption>
-                    </figure>
+                <div class="col-12 col-lg-4">
+                    {# Reifendruck je Rad + Sensoren (Auftrag 28.12.) #}
+                    {% set st = vehicle_status.status if vehicle_status and vehicle_status.status else {} %}
+                    <div class="text-body-secondary small mb-2">Reifendruck je Rad</div>
+                    <div class="row g-2 mb-2">
+                        {% for key, label in [('tire_fl', 'VL'), ('tire_fr', 'VR'),
+                                              ('tire_rl', 'HL'), ('tire_rr', 'HR')] %}
+                        <div class="col-6">
+                            <div class="card h-100 sensor-card">
+                                <div class="card-body py-2 px-3">
+                                    <div class="text-body-secondary small">{{ label }}</div>
+                                    <div class="h6 mb-0">{% if st.get(key) %}{{ st[key].state }} <small class="text-body-secondary">kPa</small>{% else %}–{% endif %}</div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% if st.get('tire_warning') and st.get('tire_warning').state == 'on' %}
+                    <div class="alert alert-danger py-1 px-2 small mb-2">Reifenwarnung aktiv</div>
+                    {% endif %}
+                    <div class="d-flex flex-column gap-2">
+                        {% if st.get('charge_flap') %}
+                        <div class="card sensor-card">
+                            <div class="card-body py-2 px-3 d-flex justify-content-between">
+                                <span class="text-body-secondary small">Ladeklappe</span>
+                                <span class="small">{{ st['charge_flap'].state }}</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if st.get('washer_fluid') %}
+                        <div class="card sensor-card">
+                            <div class="card-body py-2 px-3 d-flex justify-content-between">
+                                <span class="text-body-secondary small">Wischwasser</span>
+                                <span class="small">{{ st['washer_fluid'].state }}{% if st['washer_fluid'].unit %} <span class="text-body-secondary">{{ st['washer_fluid'].unit }}</span>{% endif %}</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
                 </div>
             </div>
         </div>
@@ -34,7 +79,11 @@
             <h2 class="h5 mb-3">Status</h2>
         </div>
         {% if vehicle_status and vehicle_status.status %}
-            {% for key, val in vehicle_status.status.items() %}
+            {# Reifen/Ladeklappe/Wischwasser stehen bereits in der
+               Fahrzeugansicht oben — hier nicht doppelt ausgeben #}
+            {% for key, val in vehicle_status.status.items()
+               if not key.startswith('tire_')
+               and key not in ('charge_flap', 'washer_fluid') %}
             <div class="col-6 col-md-4 col-lg-3">
                 <div class="card h-100">
                     <div class="card-body py-3">
@@ -46,7 +95,16 @@
             {% endfor %}
         {% else %}
             <div class="col-12">
+                {% if vehicle_stale %}
+                <div class="alert alert-warning">
+                    Connector antwortet, unterstützt die Fahrzeug-Endpunkte aber nicht
+                    (Version zu alt). Bitte das HA-Add-on „Spritmonitor Connector“ auf den
+                    dev-Branch aktualisieren (26.12.20-alpha); danach erscheinen hier
+                    Status, KPI und Reifendruck.
+                </div>
+                {% else %}
                 <div class="alert alert-info">Keine Fahrzeugdaten verfügbar (Connector nicht erreichbar oder keine Entities konfiguriert).</div>
+                {% endif %}
             </div>
         {% endif %}
     </div>

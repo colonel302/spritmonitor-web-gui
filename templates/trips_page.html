@@ -64,6 +64,13 @@
             </div>
             {% else %}
             <div class="p-4 text-center text-body-secondary">
+                {% if trips_stale %}
+                <div class="alert alert-warning text-start mb-3">
+                    Connector antwortet, unterstützt die Fahrt-Endpunkte aber nicht
+                    (Version zu alt). HA-Add-on „Spritmonitor Connector“ auf den dev-Branch
+                    aktualisieren (26.12.20-alpha).
+                </div>
+                {% endif %}
                 <i class="bi bi-inbox" style="font-size: 2rem;"></i>
                 <p class="mt-2 mb-0">Noch keine Fahrten aufgezeichnet.</p>
                 <small>Der Connector loggt Fahrten automatisch (Parkbremse + Odometer, ≥0,5 km und ≥1 min).</small>

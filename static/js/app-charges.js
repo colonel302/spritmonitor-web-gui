@@ -27,7 +27,19 @@
 
         try {
             const resp = await fetch(`/api/curves?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`);
-            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            if (!resp.ok) {
+                let msg = 'HTTP ' + resp.status;
+                try {
+                    const j = await resp.json();
+                    if (j && j.error) msg = String(j.error);
+                } catch (e) { /* kein JSON-Body */ }
+                if (msg.indexOf('404') !== -1) {
+                    msg = 'Connector unterstützt keine Ladekurven (Version zu alt) — '
+                        + 'HA-Add-on „Spritmonitor Connector“ auf den dev-Branch '
+                        + 'aktualisieren (26.12.20-alpha).';
+                }
+                throw new Error(msg);
+            }
             const data = await resp.json();
 
             if (data.error) throw new Error(data.error);
