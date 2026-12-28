@@ -22,6 +22,7 @@ import time
 import uuid
 import urllib.request
 import urllib.error
+import urllib.parse
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from flask import (Flask, render_template, request, redirect, url_for, flash,
@@ -1466,7 +1467,11 @@ def api_curves():
     end = request.args.get("end", "")
     if not start or not end:
         return jsonify({"error": "start und end erforderlich"}), 400
-    result = api_request(f"/curves?start={start}&end={end}")
+    # Parameter muessen erneut encoded werden: ein rohes '+' (Zeitzone
+    # "+01:00") verstaende der Connector als Leerzeichen und seine
+    # parse_user_dt() schlug mit 400 fehl (Bug 28.12. live).
+    query = urllib.parse.urlencode({"start": start, "end": end})
+    result = api_request(f"/curves?{query}")
     if "error" in result:
         return jsonify(result), 502
     return jsonify(result)

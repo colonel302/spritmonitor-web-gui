@@ -5,9 +5,12 @@
     // Ansicht vorne/hinten umschalten (Auftrag 28.12.): anfangs vorne,
     // Umschaltung per Button-Gruppe; beide Bilder sind groessennormalisiert
     // (Alpha-BBox gleich breit), damit das Auto nicht springt.
+    // Die Overlay-Marker (Reifen vorne, Klappen hinten) wechseln mit.
     (function() {
         var front = document.getElementById('carFront');
         var rear = document.getElementById('carRear');
+        var ovF = document.getElementById('overlayFront');
+        var ovR = document.getElementById('overlayRear');
         var bF = document.getElementById('viewFront');
         var bR = document.getElementById('viewRear');
         if (!front || !rear || !bF || !bR) return;
@@ -15,6 +18,8 @@
             var isFront = which === 'front';
             front.classList.toggle('d-none', !isFront);
             rear.classList.toggle('d-none', isFront);
+            if (ovF) ovF.classList.toggle('d-none', !isFront);
+            if (ovR) ovR.classList.toggle('d-none', isFront);
             bF.classList.toggle('active', isFront);
             bF.setAttribute('aria-pressed', String(isFront));
             bR.classList.toggle('active', !isFront);
@@ -50,6 +55,15 @@
         });
     }
 
+    // Flächen-Gradient unter der Kurve (Auftrag 28.12.: "schicker"):
+    // von der Serienfarbe in Richtung Chart-Boden ausgeblendet.
+    function areaGradient(rgb) {
+        const g = ctx.createLinearGradient(0, 0, 0, 340);
+        g.addColorStop(0, 'rgba(' + rgb + ', 0.30)');
+        g.addColorStop(1, 'rgba(' + rgb + ', 0.02)');
+        return g;
+    }
+
     // SOC-Serie (falls vorhanden)
     const socKey = Object.keys(historyData.series).find(k => k.includes('state_of_charge'));
     if (socKey) {
@@ -57,8 +71,17 @@
             label: 'SOC (%)',
             data: historyData.series[socKey].map(p => p[1]),
             borderColor: '#12b386',
-            backgroundColor: 'rgba(18, 179, 134, 0.1)',
-            tension: 0.3,
+            backgroundColor: areaGradient('18, 179, 134'),
+            fill: true,
+            tension: 0.35,
+            borderWidth: 2.5,
+            pointRadius: 0,
+            pointHitRadius: 12,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: '#12b386',
+            pointHoverBorderColor: '#0b1220',
+            pointHoverBorderWidth: 2,
+            spanGaps: true,
             yAxisID: 'y'
         });
     }
@@ -70,8 +93,17 @@
             label: 'Reichweite (km)',
             data: historyData.series[rangeKey].map(p => p[1]),
             borderColor: '#ff7308',
-            backgroundColor: 'rgba(255, 115, 8, 0.1)',
-            tension: 0.3,
+            backgroundColor: areaGradient('255, 115, 8'),
+            fill: true,
+            tension: 0.35,
+            borderWidth: 2.5,
+            pointRadius: 0,
+            pointHitRadius: 12,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: '#ff7308',
+            pointHoverBorderColor: '#0b1220',
+            pointHoverBorderWidth: 2,
+            spanGaps: true,
             yAxisID: 'y1'
         });
     }
@@ -83,11 +115,30 @@
         data: { labels, datasets },
         options: {
             responsive: true,
-            maintainAspectRatio: true,
+            maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
             plugins: {
-                legend: { display: true, position: 'top' },
+                legend: {
+                    display: true,
+                    position: 'top',
+                    align: 'end',
+                    labels: {
+                        color: '#9fb0c3',
+                        usePointStyle: true,
+                        pointStyle: 'line',
+                        boxWidth: 22,
+                        boxHeight: 2,
+                        font: { size: 11 }
+                    }
+                },
                 tooltip: {
+                    backgroundColor: 'rgba(10, 15, 25, 0.94)',
+                    borderColor: 'rgba(34, 211, 238, 0.35)',
+                    borderWidth: 1,
+                    titleColor: '#e6edf3',
+                    bodyColor: '#c3cfd9',
+                    padding: 10,
+                    cornerRadius: 8,
                     callbacks: {
                         label: function(context) {
                             let label = context.dataset.label || '';
@@ -103,22 +154,35 @@
             scales: {
                 x: {
                     display: true,
-                    ticks: { maxRotation: 45, minRotation: 45 }
+                    grid: { color: 'rgba(148, 163, 184, 0.10)' },
+                    border: { display: false },
+                    ticks: {
+                        color: '#8494a7',
+                        font: { size: 10 },
+                        maxRotation: 0,
+                        autoSkip: true,
+                        maxTicksLimit: 8
+                    }
                 },
                 y: {
                     type: 'linear',
                     display: true,
                     position: 'left',
-                    title: { display: true, text: 'SOC (%)' },
+                    title: { display: true, text: 'SOC (%)', color: '#12b386', font: { size: 11 } },
                     min: 0,
-                    max: 100
+                    max: 100,
+                    grid: { color: 'rgba(148, 163, 184, 0.10)' },
+                    border: { display: false },
+                    ticks: { color: '#8494a7', font: { size: 10 }, callback: v => v + ' %' }
                 },
                 y1: {
                     type: 'linear',
                     display: true,
                     position: 'right',
-                    title: { display: true, text: 'Reichweite (km)' },
-                    grid: { drawOnChartArea: false }
+                    title: { display: true, text: 'Reichweite (km)', color: '#ff7308', font: { size: 11 } },
+                    grid: { drawOnChartArea: false },
+                    border: { display: false },
+                    ticks: { color: '#8494a7', font: { size: 10 }, callback: v => v + ' km' }
                 }
             }
         }
