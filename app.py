@@ -399,10 +399,11 @@ def api_request(path: str, method: str = "GET", payload: dict | None = None) -> 
 def _serve_js(template_name: str):
     """JS-Templates enthalten Jinja-Platzhalter (Serverdaten-Injektion) und
     werden deshalb gerendert statt als statische Dateien ausgeliefert
-    (CSP: script-src 'self' ohne unsafe-inline)."""
+    (CSP: script-src 'self' ohne unsafe-inline). Cache-Header setzt das
+    after_request-Hook (fuer diese Pfade: no-store) — kein eigener Satz
+    hier, damit keine widerspruechliche Direktive entsteht (28.12.)."""
     resp = make_response(render_template(template_name, **_index_context()))
     resp.headers["Content-Type"] = "application/javascript; charset=utf-8"
-    resp.headers["Cache-Control"] = "public, max-age=86400"
     return resp
 
 

@@ -29,5 +29,5 @@
         <option value="{{ name }}"></option>
         {% endfor %}
     </datalist>
-    <script src="{{ url_for('app_common_js') }}" defer></script>
+    <script src="{{ url_for('app_common_js') }}?v={{ cache_key }}" defer></script>
 {% endblock %}

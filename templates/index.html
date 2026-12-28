@@ -15,6 +15,6 @@
 {% include "partials/_kmpercharge.html" %}
 {% endblock %}
 {% block scripts %}
-    <script src="{{ url_for('app_common_js') }}" defer></script>
-    <script src="{{ url_for('app_index_js') }}" defer></script>
+    <script src="{{ url_for('app_common_js') }}?v={{ cache_key }}" defer></script>
+    <script src="{{ url_for('app_index_js') }}?v={{ cache_key }}" defer></script>
 {% endblock %}
