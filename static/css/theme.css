@@ -66,42 +66,35 @@
             border-radius: var(--card-radius);
             box-shadow: var(--glass-shadow);
         }
-        /* KPI-Karten (Auftrag 27.12.): DER WERT liegt exakt in der Mitte
-           der Karte (oben=unten, links=rechts). Symbol darueber (horizontal
-           zentriert, Abstand = 2x der Einheiten-Abstand), Einheiten
-           darunter (Abstand wie bisher), Basis-Zeile unter den Einheiten.
-           Absolute Positionierung haelt den Wert mittig, unabhaengig von
-           den Hoehen der Nachbarn; Wert Hoehe = 2rem (line-height 1) —
-           die calc()-Konstanten .1rem/1rem sind dessen Haelfte. */
+        /* KPI-Karten (Auftrag 27.12., Nachzug 28.12.): die GESAMTE Gruppe
+           (Symbol + Wert + Einheit + Label) steht als Einheit mittig im
+           Kasten — nicht der Wert allein (frueher: Absolute-Positionierung
+           heftete den Wert auf 50% und schob die Gruppe nach oben, Luft
+           unten). Fließtext-Column mit justify/align center; Abstaende
+           bleiben wie bisher: Symbol->Wert 1.1rem (gap .55 + margin .55),
+           Wert->Label/Basis .55rem (gap). */
         .kpi-card {
             position: relative;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
             text-align: center; padding: 1rem .75rem;
+            gap: .55rem;
         }
         .kpi-slot-top { display: none; }
         .kpi-slot-icon {
-            position: absolute; left: 50%;
-            top: calc(50% - 1rem - 1.1rem);
-            transform: translate(-50%, -100%);
             font-size: 1.4rem; opacity: .85; line-height: 1;
             display: flex; align-items: center; justify-content: center;
+            margin-bottom: .55rem;
         }
         .kpi-slot-value {
-            position: absolute; top: 50%; left: 50%;
-            transform: translate(-50%, -50%);
             font-size: 2rem; font-weight: 800; line-height: 1;
             white-space: nowrap;
         }
         .kpi-slot-label {
-            position: absolute; left: 50%;
-            top: calc(50% + 1rem + .55rem);
-            transform: translateX(-50%);
             font-size: .72rem; line-height: 1; text-transform: uppercase;
             letter-spacing: .08em; opacity: .6; white-space: nowrap;
         }
         .kpi-slot-base {
-            position: absolute; left: 50%;
-            top: calc(50% + 1rem + .55rem + .72rem + .55rem);
-            transform: translateX(-50%);
             font-size: .72rem; line-height: 1; opacity: .6; white-space: nowrap;
         }
         /* Session-Cards (Glas) */
@@ -599,15 +592,15 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
   font-weight: 700;
   line-height: 1.25;
 }
-/* SOC-Wert: Zellen-Raster statt Inline-Text — Zahl rechtsbuendig in
-   fester Zellenbreite (tabellarische Ziffern = eine Spalte pro Ziffer),
-   danach feste Spalten fuer % und Herkunftspunkt. Damit bleiben Ziffern,
-   %-Zeichen und Punkt auch bei 1- oder 3-stelligen Angaben (6,0 / 81,1 /
-   100,0) exakt auf einer Linie (Auftrag 28.12.) */
+/* SOC-Wert: Zellen-Raster — Spalten content-breit (Auftrag 28.12.,
+   Nachzug): die fruehere feste 3,4em-Spalte fuer die Zahl lies zwischen
+   Ladesymbol und Zahl eine grosse Luecke; da hoechstens 3 Vorkommastellen
+   vorkommen, wird die Zahl jetzt direkt hinter das Symbol gesetzt.
+   Tabellarische Ziffern bleiben erhalten. */
 .session-times .t-soc {
   font-weight: 400;
   display: inline-grid;
-  grid-template-columns: 3.4em auto auto;
+  grid-template-columns: auto auto auto;
   align-items: center;
   column-gap: .12em;
 }
