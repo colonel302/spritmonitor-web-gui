@@ -84,6 +84,9 @@
     {%- endmacro %}
 
     {% set st = vehicle_status.status if vehicle_status and vehicle_status.status else {} %}
+    {# Drag-Override-Koordinaten (Auftrag 28.12. Nachstieg), je Ansicht #}
+    {% set ovr_f = (hotspot_overrides or {}).get('front') or {} %}
+    {% set ovr_r = (hotspot_overrides or {}).get('rear') or {} %}
     {% set photo_front = custom_photo_url %}
     {% set photo_rear = custom_photo_rear_url %}
     {% set default_stage = not photo_front and not photo_rear %}
@@ -163,8 +166,8 @@
         ('charge_flap', (574, 341), false, 'Ladeklappe', [(574, 341), (760, 70)], (760, 70)),
         ('tire_fr', (1130, 460), false, 'Vorn rechts', [(1130, 460), (980, 70)], (980, 70)),
         ('tire_fl', (1060, 520), true, 'Vorn links', [(1060, 520), (760, 730)], (760, 730)),
-        ('window_rear_right', (720, 285), false, 'Fenster hinten rechts', [(720, 285), (700, 730)], (700, 730)),
-        ('window_front_right', (920, 275), false, 'Fenster vorn rechts', [(920, 275), (950, 730)], (950, 730))
+        ('window_rear_right', (720, 270), false, 'Fenster hinten rechts', [(720, 270), (700, 730)], (700, 730)),
+        ('window_front_right', (890, 285), false, 'Fenster vorn rechts', [(890, 285), (950, 730)], (950, 730))
     ] %}
     {# Diagnose (Auftrag 28.12.): Wischwasser/Fenster fehlen still, wenn der
        Connector ein Aelteres Add-on ist (Keys nicht im Status) — dann
@@ -197,9 +200,12 @@
                              role="img" aria-label="Fahrzeug-Hotspots vorne">
                             {% for key, xy, ghost, name, pts, pill in hs_front %}
                             {% if st.get(key) %}
+                            {% set xy = ovr_f.get(key) or xy %}
+                            {% set pts = [[xy[0], xy[1]]] + pts[1:] %}
                             <polyline class="ov-line{{ ' dash' if ghost else '' }}" data-hs="f{{ loop.index0 }}"
                                       points="{{ pts | map('join', ',') | join(' ') }}"/>
                             <g class="ov-dot-g{{ ' ov-ghost' if ghost else '' }}" data-hs="f{{ loop.index0 }}"
+                               data-key="{{ key }}"
                                tabindex="0" role="button" aria-pressed="false"
                                aria-label="{{ name }}: {{ dvalue(key, st[key].state) }}">
                                 <circle class="ov-dot-ring" cx="{{ xy[0] }}" cy="{{ xy[1] }}" r="13"/>
@@ -214,9 +220,12 @@
                              role="img" aria-label="Fahrzeug-Hotspots hinten">
                             {% for key, xy, ghost, name, pts, pill in hs_rear %}
                             {% if st.get(key) %}
+                            {% set xy = ovr_r.get(key) or xy %}
+                            {% set pts = [[xy[0], xy[1]]] + pts[1:] %}
                             <polyline class="ov-line{{ ' dash' if ghost else '' }}" data-hs="r{{ loop.index0 }}"
                                       points="{{ pts | map('join', ',') | join(' ') }}"/>
                             <g class="ov-dot-g{{ ' ov-ghost' if ghost else '' }}" data-hs="r{{ loop.index0 }}"
+                               data-key="{{ key }}"
                                tabindex="0" role="button" aria-pressed="false"
                                aria-label="{{ name }}: {{ dvalue(key, st[key].state) }}">
                                 <circle class="ov-dot-ring" cx="{{ xy[0] }}" cy="{{ xy[1] }}" r="13"/>
@@ -268,9 +277,10 @@
                             </a>
                         </div>
                     </figure>
-                    <div class="small text-body-secondary mt-2 d-none d-md-block">
+                    <div class="small text-body-secondary mt-2 d-none d-md-block" id="stage-hint">
                         <i class="bi bi-hand-index"></i>
                         Punkt am Fahrzeug klicken: Details erscheinen als Pill, zweiter Klick blendet aus.
+                        Gedrueckt halten und ziehen verschiebt den Punkt (wird fuer dieses Bild gespeichert).
                     </div>
                     {# Chip-Leiste: auf dem Handy (Pills ausgeblendet) und
                        als Fallback, wenn keine Marker gezeichnet werden;

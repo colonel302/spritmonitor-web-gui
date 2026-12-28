@@ -815,8 +815,11 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 /* Klickbarkeit: das Overlay-SVG steht auf pointer-events:none (sonst
    fangen die Linien die Maus); die Punkt-Gruppe hebt sich heraus
    (Fix 28.12.: echter Mausklick erreichte die Punkte nicht) */
-.car-overlay .ov-dot-g { cursor: pointer; pointer-events: all; }
+.car-overlay .ov-dot-g { cursor: pointer; pointer-events: all; touch-action: none; }
 .car-overlay .ov-dot-g circle { pointer-events: all; }
+/* Drag-Verschieben (Auftrag 28.12. Nachstieg): Punkt gedrueckt halten */
+.car-overlay .ov-drag { cursor: grabbing; }
+.car-overlay .ov-drag .ov-dot-ring { stroke: #22d3ee; stroke-width: 3; }
 .car-overlay .ov-dot-g:focus { outline: none; }
 .car-overlay .ov-dot-g:focus .ov-dot-ring { stroke: #22d3ee; stroke-width: 3; }
 .car-overlay .ov-dot-g:hover .ov-dot,

@@ -77,7 +77,11 @@
             if (on) requestAnimationFrame(clampPills);
         }
         Array.prototype.forEach.call(dots, function(el) {
-            el.addEventListener('click', function() { toggle(el.getAttribute('data-hs')); });
+            el.addEventListener('click', function() {
+                // nach einem Drag nicht erneut togglen (Auftrag 28.12.)
+                if (window.__ovDragSuppress) return;
+                toggle(el.getAttribute('data-hs'));
+            });
             el.addEventListener('keydown', function(ev) {
                 if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(el.getAttribute('data-hs')); }
             });
@@ -85,6 +89,119 @@
         window.addEventListener('resize', function() {
             if (clampTimer) clearTimeout(clampTimer);
             clampTimer = setTimeout(clampPills, 120);
+        });
+    })();
+
+    // Punkte verschieben (Auftrag 28.12. Nachstieg): Punkt gedrueckt
+    // halten (~300 ms) und ziehen verschiebt ihn; beim Loslassen werden
+    // die Koordinaten der sichtbaren Ansicht per POST /vehicle/hotspots
+    // gespeichert (Server: DATA_DIR/hotspot-overrides.json) und beim
+    // naechsten Laden gerendert. Ein Klick ohne Halten bleibt wie bisher.
+    (function() {
+        var HOLD_MS = 300, MOVE_TOL = 6, CW = 1360, CH = 780;
+        var dots = document.querySelectorAll('g.ov-dot-g[data-hs][data-key]');
+        if (!dots.length) return;
+        var hint = document.getElementById('stage-hint');
+        var hintDefault = hint ? hint.innerHTML : '';
+        var hintTimer = null;
+
+        function setDot(g, x, y) {
+            var circles = g.querySelectorAll('circle');
+            for (var i = 0; i < circles.length; i++) {
+                circles[i].setAttribute('cx', x);
+                circles[i].setAttribute('cy', y);
+            }
+            var line = document.querySelector(
+                'polyline[data-hs="' + g.getAttribute('data-hs') + '"]');
+            if (line) {
+                var pts = (line.getAttribute('points') || '').trim().split(/\s+/);
+                if (pts.length) pts[0] = x + ',' + y;
+                line.setAttribute('points', pts.join(' '));
+            }
+        }
+
+        function saveView() {
+            var front = document.getElementById('carFront');
+            var view = (front && front.classList.contains('d-none')) ? 'rear' : 'front';
+            var svg = view === 'front'
+                ? document.getElementById('overlayFront')
+                : document.getElementById('overlayRear');
+            if (!svg) return;
+            var points = {};
+            svg.querySelectorAll('g.ov-dot-g[data-key]').forEach(function(g) {
+                var c = g.querySelector('circle');
+                if (!c) return;
+                points[g.getAttribute('data-key')] =
+                    [parseFloat(c.getAttribute('cx')), parseFloat(c.getAttribute('cy'))];
+            });
+            fetch('/vehicle/hotspots', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ view: view, points: points })
+            }).then(function(r) {
+                if (hint) {
+                    hint.innerHTML = r.ok
+                        ? '<i class="bi bi-check2"></i> Punkte fuer "' +
+                          (view === 'front' ? 'vorn' : 'hinten') + '" gespeichert.'
+                        : '<i class="bi bi-exclamation-triangle"></i> Speichern fehlgeschlagen.';
+                }
+                if (hintTimer) clearTimeout(hintTimer);
+                hintTimer = setTimeout(function() { hint.innerHTML = hintDefault; }, 4000);
+            }).catch(function() {
+                if (hint) hint.innerHTML =
+                    '<i class="bi bi-exclamation-triangle"></i> Speichern fehlgeschlagen.';
+            });
+        }
+
+        Array.prototype.forEach.call(dots, function(g) {
+            g.addEventListener('pointerdown', function(ev) {
+                if (ev.button !== undefined && ev.button !== 0) return;
+                var sx = ev.clientX, sy = ev.clientY;
+                var started = false, timer = null;
+                function onMove(m) {
+                    if (!started) {
+                        if (Math.abs(m.clientX - sx) > MOVE_TOL ||
+                            Math.abs(m.clientY - sy) > MOVE_TOL) {
+                            // zu frueh bewegt: Klick werten, Halten abbrechen
+                            if (timer) { clearTimeout(timer); timer = null; }
+                        }
+                        return;
+                    }
+                    var svg = g.closest('svg');
+                    if (!svg) return;
+                    // Exakte ViewBox-Koordinaten ueber das Screen-CTM
+                    // (Letterbox/Aspekt der Buehne egal, Aufg. 28.12.)
+                    var ctm = svg.getScreenCTM();
+                    if (!ctm) return;
+                    var pt = new DOMPoint(m.clientX, m.clientY)
+                        .matrixTransform(ctm.inverse());
+                    var x = Math.max(0, Math.min(CW, Math.round(pt.x)));
+                    var y = Math.max(0, Math.min(CH, Math.round(pt.y)));
+                    setDot(g, x, y);
+                    m.preventDefault();
+                }
+                function onUp() {
+                    if (timer) { clearTimeout(timer); timer = null; }
+                    window.removeEventListener('pointermove', onMove);
+                    window.removeEventListener('pointerup', onUp);
+                    window.removeEventListener('pointercancel', onUp);
+                    if (started) {
+                        g.classList.remove('ov-drag');
+                        window.__ovDragSuppress = true;
+                        setTimeout(function() { window.__ovDragSuppress = false; }, 80);
+                        saveView();
+                    }
+                }
+                timer = setTimeout(function() {
+                    started = true;
+                    g.classList.add('ov-drag');
+                    if (hint) hint.innerHTML =
+                        '<i class="bi bi-arrows-move"></i> Punkt ziehen, loslassen = speichern';
+                }, HOLD_MS);
+                window.addEventListener('pointermove', onMove);
+                window.addEventListener('pointerup', onUp);
+                window.addEventListener('pointercancel', onUp);
+            });
         });
     })();
 

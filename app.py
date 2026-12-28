@@ -1022,6 +1022,9 @@ def vehicle_page():
     # laeuft noch auf main) -> im UI unterscheidbar machen statt Raterei
     ctx["vehicle_stale"] = ("404" in str(status.get("error", ""))
                             or "404" in str(history.get("error", "")))
+    # Vom Auftraggeber per Drag verschobene Hotspots (Auftrag 28.12.
+    # Nachstieg): Ueberschreibungen aus DATA_DIR, je Ansicht.
+    ctx["hotspot_overrides"] = _hotspot_overrides()
     return render_template("vehicle_page.html", **ctx)
 
 
@@ -1635,6 +1638,54 @@ def vehicle_photo_rear():
     resp = send_file(p)
     resp.headers["Cache-Control"] = "no-store"
     return resp
+
+
+# --------------------------------------------------------------------------
+# Hotspot-Punkte verschieben (Auftrag 28.12. Nachstieg): jeder Auftraggeber
+# kann die Punkte fuer sein eigenes Bild per Drag justieren; die
+# Ueberschreibungen liegen in DATA_DIR/hotspot-overrides.json und werden
+# beim Rendern /vehicle vor die Default-Koordinaten gesetzt.
+# --------------------------------------------------------------------------
+
+def _hotspot_overrides() -> dict:
+    try:
+        with open(os.path.join(DATA_DIR, "hotspot-overrides.json"),
+                  "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+@app.route("/vehicle/hotspots", methods=["POST"])
+def vehicle_hotspots():
+    """Drag-Speichern: {view: 'front'|'rear', points: {key: [x, y]}} in
+    Canvas-Koordinaten (1360x780); werden geclampt und persistiert."""
+    data = request.get_json(silent=True) or {}
+    view = data.get("view")
+    points = data.get("points")
+    if view not in ("front", "rear") or not isinstance(points, dict):
+        return jsonify({"error": "view/points ungueltig"}), 400
+    clean = {}
+    for key, val in points.items():
+        if not isinstance(val, (list, tuple)) or len(val) != 2:
+            continue
+        try:
+            x, y = float(val[0]), float(val[1])
+        except (TypeError, ValueError):
+            continue
+        x = max(0.0, min(1360.0, x))
+        y = max(0.0, min(780.0, y))
+        clean[str(key)] = [round(x, 1), round(y, 1)]
+    ov = _hotspot_overrides()
+    ov[view] = clean
+    try:
+        with open(os.path.join(DATA_DIR, "hotspot-overrides.json"),
+                  "w", encoding="utf-8") as fh:
+            json.dump(ov, fh)
+    except OSError:
+        return jsonify({"error": "Schreibfehler in DATA_DIR"}), 500
+    return jsonify({"ok": True})
 
 
 @app.route("/vehicle-photo/profile")
