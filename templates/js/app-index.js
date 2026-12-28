@@ -229,7 +229,7 @@
         Chart.register(neonHaloPlugin);
 
         // Einheitliche Donut-Naehte als REINE GEOMETRIE (Auftrag 28.12.,
-        // Nachzug 26.12.21): jeder Bogen wird beidseitig um delta/2 verkuert,
+        // Nachzug 26.12.22): jeder Bogen wird beidseitig um delta/2 verkuert,
         // delta = 5px / Mittelradius — gleiche Naht an jeder Naht, unabhaengig
         // von den Nachbarn (der alte Chart.js-'spacing' war proportional zum
         // eigenen Bogen). Keine destination-out-Loeschstrahlung: deren
@@ -237,19 +237,35 @@
         // an den Keil-Kanten (Auftrag 28.12.). Die Naht ist jetzt ein
         // normaler transparenter Streifen mit regulärem Anti-Aliasing.
         // Ein Einzelbogen = geschlossener Ring ohne Naht.
+        // WICHTIG (26.12.22): die Basiswinkel werden einmal pro Update in
+        // afterDatasetsUpdate festgehalten und in beforeDatasetsDraw ABSOLUT
+        // angewendet. Vorher wurde bei JEDEM Redraw (Hover, Tooltip, Resize)
+        // zusaetzlich verkuert — nach ~26 Redraws war der kleinere Bogen auf
+        // null geschrumpft (AC-Keil unsichtbar, Auftrag 28.12.).
         const donutSeamPlugin = {
             id: 'donutSeam',
+            afterDatasetsUpdate(chart) {
+                chart.data.datasets.forEach((ds, di) => {
+                    const meta = chart.getDatasetMeta(di);
+                    if (meta.type !== 'doughnut' || meta.hidden || !meta.data) return;
+                    for (const el of meta.data) {
+                        el._seamBase = el && el.endAngle - el.startAngle > 5e-4
+                            ? { s: el.startAngle, e: el.endAngle }
+                            : null;
+                    }
+                });
+            },
             beforeDatasetsDraw(chart) {
                 chart.data.datasets.forEach((ds, di) => {
                     const meta = chart.getDatasetMeta(di);
                     if (meta.type !== 'doughnut' || meta.hidden || !meta.data) return;
-                    const arcs = meta.data.filter(el => el && el.endAngle - el.startAngle > 5e-4);
+                    const arcs = meta.data.filter(el => el && el._seamBase);
                     if (arcs.length < 2) return;
                     const a0 = arcs[0];
                     const delta = 5 / ((a0.innerRadius + a0.outerRadius) / 2);
                     for (const el of arcs) {
-                        el.startAngle += delta / 2;
-                        el.endAngle -= delta / 2;
+                        el.startAngle = el._seamBase.s + delta / 2;
+                        el.endAngle = el._seamBase.e - delta / 2;
                     }
                 });
             }
