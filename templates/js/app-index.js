@@ -228,6 +228,28 @@
         };
         Chart.register(neonHaloPlugin);
 
+        // Donut-Naht-Schalter (Auftrag 28.12., Nachzug 26.12.24): spacing und
+        // borderRadius werden pro Update auf die sichtbare Bogenzahl gesetzt.
+        // >=2 Boegen: spacing 5 + radius 4 (Anfangs-Mechanismus, sichtbare
+        // Luecken). Genau 1 Bogen: spacing 0 + radius 0 — der Vollkreis-Bogen
+        // bekommt KEIN spacing-Inset (sonst Kerbe bei 12 Uhr, live gesehen am
+        // 28.12. auf 26.12.23) und keine Rundungsuebergaenge (sonst die alte
+        // "kaum vorhandene" Kerbe); Ergebnis: vollstaendig geschlossener Ring.
+        // beforeUpdate laeuft einmal pro update(), nicht pro draw() — keine
+        // Redraw-Drift-Klasse (26.12.21/22).
+        const donutSpacingTogglePlugin = {
+            id: 'donutSpacingToggle',
+            beforeUpdate(chart) {
+                if (chart.config.type !== 'doughnut') return;
+                (chart.data.datasets || []).forEach((ds) => {
+                    const visible = (ds.data || []).filter(v => Number(v) > 0).length;
+                    ds.spacing = visible > 1 ? 5 : 0;
+                    ds.borderRadius = visible > 1 ? 4 : 0;
+                });
+            }
+        };
+        Chart.register(donutSpacingTogglePlugin);
+
         window.kwhChart = new Chart(document.getElementById('kwhChart'), {
             type: 'bar',
             data: {
