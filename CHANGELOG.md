@@ -4,13 +4,17 @@ Der Changelog beschreibt immer nur die **aktuellste** Version.
 Die Pre-Release-Historie (26.12.x-alpha) ist archiviert und wird im Repo
 nicht mehr gefuehrt.
 
-## 26.12.16 — Release (28.12.2026)
+## 26.12.17 — Release (28.12.2026)
 
-- **km-Normierung korrigiert** — „km je volle Ladung" nutzt jetzt
-  das SOC, das die *Fahrt zwischen zwei Ladungen* verbraucht hat
-  (End-SOC der vorherigen Ladung − Start-SOC der aktuellen), statt
-  des zugeführten Lade-Deltas. Der 31.10-Wert sinkt damit von
-  1522,6 auf 557,9 km/100 % (Plausibilitätsband ~420–560).
-  Tooltip im Chart heißt deshalb „Verbrauch: ΔSOC" statt
-  „Ladung: ΔSOC". Fallback für Sessions ohne SOC-Werte bleibt
-  unverändert (SOC-Delta der aktuellen Ladung, sonst kWh-Schätzung).
+- **Donut-Nähte vereinheitlicht** — Chart.js `spacing` verkleinerte jeden
+  Bogen um einen zu seinem eigenen Winkel proportionalen und radial
+  konstanten Betrag: die Nähte fielen keilförmig zusammen und waren
+  zwischen ungleich großen Bogeln unterschiedlich breit. Die Bögen werden
+  jetzt ohne `spacing` gezeichnet; ein neues `donutSeamPlugin` löscht pro
+  Naht eine radial konstant 5 px breite Linie (`destination-out`) —
+  parallele Kanten, überall gleiche Breite. Einkategorie-Donuts bekommen
+  keinen künstlichen Spalt mehr oben.
+- **SOC-Anzeige mit fester Breite** — In der Kopfzeile der Ladekarten
+  wanderten Wert und Herkunftspunkt mit der Stellenzahl der Prozentangabe
+  (6,0 / 81,1 / 100,0). Die Zelle ist jetzt ein Fixbreiten-Flex
+  (Text linksbündig, Punkt rechtsbündig) — alles bleibt auf einer Linie.

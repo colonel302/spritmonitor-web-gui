@@ -228,6 +228,45 @@
         };
         Chart.register(neonHaloPlugin);
 
+        // Einheitliche Donut-Naehte (Auftrag 28.12.): Chart.js 'spacing'
+        // verkleinert jeden Bogen um einen Winkel, der PROPORTIONAL zum
+        // eigenen Bogen ist (f = g*s/(2*(t+s))) und radial konstant bleibt
+        // — die Nahte fallen keilfoermig zusammen und sind zwischen
+        // ungleich grossen Bogeln unterschiedlich breit. Fix: Boegen ohne
+        // spacing zeichnen und pro Naht eine radial konstant breite Linie
+        // (5px) mit destination-out aus dem Canvas loeschen: parallele
+        // Kanten, gleiche Breite an allen Nahten, unabhaengig von den
+        // Nachbarn. Laeuft nach neonHalo (Registration danach), damit der
+        // Spalt auch den Glow durchschneidet. Ein Einzelbogen =
+        // geschlossener Ring ohne Naht (kein kuenstlicher Spalt mehr).
+        const donutSeamPlugin = {
+            id: 'donutSeam',
+            afterDatasetsDraw(chart) {
+                const ctx = chart.ctx;
+                chart.data.datasets.forEach((ds, di) => {
+                    const meta = chart.getDatasetMeta(di);
+                    if (meta.type !== 'doughnut' || meta.hidden || !meta.data) return;
+                    const arcs = meta.data.filter(el => el && el.endAngle - el.startAngle > 5e-4);
+                    if (arcs.length < 2) return;
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'destination-out';
+                    ctx.lineWidth = 5;
+                    ctx.lineCap = 'butt';
+                    ctx.strokeStyle = 'rgba(0,0,0,1)'; // nur das Alpha zaehlt
+                    for (const el of arcs) {
+                        const a = el.endAngle; // Naht = Ende == Beginn des naechsten
+                        const cos = Math.cos(a), sin = Math.sin(a);
+                        ctx.beginPath();
+                        ctx.moveTo(el.x + cos * el.innerRadius, el.y + sin * el.innerRadius);
+                        ctx.lineTo(el.x + cos * el.outerRadius, el.y + sin * el.outerRadius);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                });
+            }
+        };
+        Chart.register(donutSeamPlugin);
+
         window.kwhChart = new Chart(document.getElementById('kwhChart'), {
             type: 'bar',
             data: {
@@ -429,13 +468,11 @@
                     neonBase: chartStatusKeys.map((_, i) => statusPalKey(i)),
                     backgroundColor: statusGradient,
                     hoverBackgroundColor: (ctx) => brighten(PAL[statusPalKey(ctx.dataIndex)].base),
-                    // Gleichmaessige Trennfuge: 'spacing' mit kleiem Radius —
-                    // keine Border-Umrandung (der dunkle Rand), gleiche Breite
-                    // an allen Nahten (Nachzug zu PR #14, Auftrag 27.12.)
+                    // Nahte gleich breit via donutSeamPlugin (Auftrag 28.12.):
+                    // 'spacing' war proportional zum Bogen und radial keilfoermig
                     borderWidth: 0,
                     borderColor: 'transparent',
                     borderRadius: 4,
-                    spacing: 5,
                     hoverOffset: 8
                 }]
             },
@@ -476,11 +513,10 @@
                     neonBase: ['green', 'orange'],
                     backgroundColor: donutGradient,
                     hoverBackgroundColor: (ctx) => brighten(PAL[ctx.dataIndex === 0 ? 'green' : 'orange'].base),
-                    // wie statusChart: 'spacing' mit kleiem Radius (Nachzug zu PR #14)
+                    // wie statusChart: Nahte via donutSeamPlugin (Auftrag 28.12.)
                     borderWidth: 0,
                     borderColor: 'transparent',
                     borderRadius: 4,
-                    spacing: 5,
                     hoverOffset: 8
                 }]
             },
