@@ -51,7 +51,9 @@
         if (isNaN(d)) return;
         trips.push({
             start: t.start, end: t.end, km: km, minutes: num(t.minutes),
-            kwh: num(t.kwh), kwh100: kwh100, speed: num(t.avg_speed), date: d
+            kwh: num(t.kwh), kwh100: kwh100, speed: num(t.avg_speed), date: d,
+            // GPS-Track (Connector: [ts, lat, lon]-Liste oder null)
+            points: (Array.isArray(t.points) && t.points.length) ? t.points : null
         });
     });
     trips.sort(function(a, b) { return a.date - b.date; });
@@ -325,4 +327,75 @@
         renderChart(curDays);
         renderCal();
     });
+
+    // ------------------------------------------------------------------
+    // 3) Fahrt-Map (Auftrag 28.12. Nachstieg): Leaflet 1.9.4 lokal +
+    // OSM-Tiles (CSP: img-src tile.openstreetmap.org). Track pro Fahrt
+    // aus t.points ([ts, lat, lon]); Start gruen, Ende rot. Die Karte
+    // bleibt versteckt, solange keine Fahrt GPS-Punkte hat.
+    // ------------------------------------------------------------------
+    var mapCard = document.getElementById('map-card');
+    var mapSel = document.getElementById('map-trip');
+    var mapNoGps = document.getElementById('map-nogps');
+    if (mapCard && mapSel && typeof L !== 'undefined') {
+        var idxs = [];
+        trips.forEach(function(t, i) { if (t.points) idxs.push(i); });
+        if (idxs.length) {
+            mapCard.style.display = '';
+            var map = null, layer = null;
+            function draw(i) {
+                var t = trips[i];
+                if (!t || !t.points) {
+                    if (mapNoGps) mapNoGps.style.display = 'block';
+                    return;
+                }
+                if (mapNoGps) mapNoGps.style.display = 'none';
+                var ll = t.points.map(function(p) { return [p[1], p[2]]; });
+                if (!map) {
+                    map = L.map('trip-map', { scrollWheelZoom: false });
+                    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 18,
+                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" '
+                            + 'rel="noopener">OpenStreetMap</a>-Mitwirkende'
+                    }).addTo(map);
+                }
+                if (layer) map.removeLayer(layer);
+                layer = L.layerGroup([
+                    L.polyline(ll, { color: '#0ea5e9', weight: 4, opacity: 0.85 }),
+                    L.circleMarker(ll[0], { radius: 7, color: '#10b981',
+                        fillColor: '#10b981', fillOpacity: 1 }),
+                    L.circleMarker(ll[ll.length - 1], { radius: 7, color: '#ef4444',
+                        fillColor: '#ef4444', fillOpacity: 1 })
+                ]).addTo(map);
+                map.fitBounds(L.latLngBounds(ll), { padding: [24, 24] });
+            }
+            var optsHtml = '<option value="">— ohne Track —</option>';
+            idxs.slice().reverse().forEach(function(i) {
+                optsHtml += '<option value="' + i + '">' + dmy(trips[i].start) +
+                    ' · ' + fmt(trips[i].km, 1) + ' km</option>';
+            });
+            mapSel.innerHTML = optsHtml;
+            mapSel.addEventListener('change', function() {
+                draw(parseInt(mapSel.value, 10));
+            });
+            // Zeilen-Klick in der Fahrt-Liste waehlt die Fahrt aus
+            Array.prototype.forEach.call(
+                document.querySelectorAll('tr.trip-row[data-start]'), function(tr) {
+                    tr.addEventListener('click', function() {
+                        var st = tr.getAttribute('data-start');
+                        for (var i = 0; i < trips.length; i++) {
+                            if (trips[i].start === st) {
+                                mapSel.value = String(i);
+                                draw(i);
+                                mapCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                break;
+                            }
+                        }
+                    });
+                });
+            // Neueste Track-Fahrt vorbelegen
+            mapSel.value = String(idxs[0]);
+            draw(idxs[0]);
+        }
+    }
 })();

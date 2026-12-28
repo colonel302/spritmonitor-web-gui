@@ -101,7 +101,8 @@ def security_headers(resp):
     # externe CDN-Ressourcen sind damit weiterhin vollstaendig gesperrt.
     resp.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
-        "img-src 'self' data: https://www.spritmonitor.de; "
+        "img-src 'self' data: https://www.spritmonitor.de "
+        "https://tile.openstreetmap.org; "
         "style-src 'self' 'unsafe-inline'; script-src 'self'; "
         "font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
     )
@@ -399,12 +400,27 @@ def _build_mock_trips() -> dict:
             minutes = rng.randint(12, 95)
             km = round(rng.uniform(6, 120), 1)
             kwh100 = round(rng.uniform(15.5, 28.5), 1)
+            # Mock-GPS-Track (Raum Berlin, deterministischer Rundgang): die
+            # Fahrt-Map laesst sich so ohne Connector testen; echte Tracks
+            # liefert der Connector ab dem GPS-Update (Tracker-Attribute).
+            pts = None
+            if km > 15 and rng.random() < 0.7:
+                lat = 52.52 + rng.uniform(-0.03, 0.03)
+                lon = 13.405 + rng.uniform(-0.05, 0.05)
+                pts = []
+                for i in range(24):
+                    pts.append([(start + timedelta(
+                        seconds=minutes * 60.0 * i / 23)).isoformat(),
+                        round(lat, 5), round(lon, 5)])
+                    lat += rng.uniform(-0.0012, 0.0012)
+                    lon += rng.uniform(-0.0016, 0.0016)
             trips.append({
                 "start": start.isoformat(),
                 "end": (start + timedelta(minutes=minutes)).isoformat(),
                 "km": km, "minutes": minutes,
                 "kwh": round(km * kwh100 / 100, 2), "kwh100": kwh100,
                 "avg_speed": round(km / minutes * 60, 1),
+                "points": pts,
             })
     return {"trips": trips, "active": {}}
 

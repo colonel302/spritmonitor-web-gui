@@ -10,6 +10,7 @@
     <link href="{{ url_for('static', filename='vendor/css/bootstrap.min.css') }}?v={{ cache_key }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='vendor/css/bootstrap-icons.min.css') }}?v={{ cache_key }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/theme.css') }}?v={{ cache_key }}" rel="stylesheet">
+    {% block head_css %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
     <nav class="navbar navbar-expand glass mb-4">

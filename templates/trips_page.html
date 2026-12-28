@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Fahrten{% endblock %}
 {% block body_class %}page-alpha{% endblock %}
+{# Leaflet lokal vendorisiert (CSP: script-src 'self'); Tiles von OSM. #}
+{% block head_css %}
+<link href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}?v={{ cache_key }}" rel="stylesheet">
+{% endblock %}
 {% block content %}
 <div class="container-fluid px-0">
     <h1 class="mb-4"><i class="bi bi-signpost-2 me-2"></i>Fahrten</h1>
@@ -87,6 +91,31 @@
     </div>
     {% endif %}
 
+    {# Fahrt-Map (Auftrag 28.12. Nachstieg): Leaflet (lokal) + OSM-Tiles.
+       Tracks liefert der Connector ab dem GPS-Update (Tracker-Attribute);
+       Fahrten ohne Punkte zeigen den Hinweis. Die Karte blendet sich per
+       JS ein, sobald ueberhaupt GPS-Punkte vorhanden sind. #}
+    <div class="card mb-4" id="map-card" style="display: none;">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <h2 class="h6 mb-0">Fahrt-Map</h2>
+                <select class="form-select form-select-sm w-auto" id="map-trip"
+                        aria-label="Fahrt fuer die Karte waehlen"></select>
+            </div>
+            <p class="small text-body-secondary mb-2" id="map-hint">
+                Fahrt waehlen oder Zeile in der Liste unten anklicken. Der Track
+                kommt vom Fahrzeug-Tracker (GPS) und wird nur aufgezeichnet,
+                solange das Add-on laeuft.
+            </p>
+            <div id="trip-map" style="height: 420px; border-radius: .5rem;"
+                 aria-label="Karte mit dem Track der gewaehlten Fahrt"></div>
+            <div class="small text-body-secondary mt-2" id="map-nogps" style="display: none;">
+                Fuer diese Fahrt liegen keine GPS-Punkte vor — die Aufzeichnung
+                started mit dem Add-on-Update (26.12.28-alpha).
+            </div>
+        </div>
+    </div>
+
     {# Fahrt-Liste #}
     <div class="card">
         <div class="card-header">
@@ -109,7 +138,8 @@
                     </thead>
                     <tbody>
                         {% for trip in trips_data.trips | reverse %}
-                        <tr>
+                        <tr class="trip-row" data-start="{{ trip.start }}" style="cursor: pointer;"
+                            title="Klick: Track dieser Fahrt in der Karte zeigen">
                             <td>{{ trip.start[:16] | replace('T', ' ') }}</td>
                             <td>{{ trip.end[:16] | replace('T', ' ') }}</td>
                             <td class="text-end">{{ trip.km }}</td>
@@ -140,5 +170,6 @@
     </div>
 </div>
 <script type="application/json" id="trips-data">{{ trips_data | tojson }}</script>
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}?v={{ cache_key }}" defer></script>
 <script src="{{ url_for('static', filename='js/app-trips.js') }}?v={{ cache_key }}" defer></script>
 {% endblock %}
