@@ -1711,6 +1711,23 @@ def vehicle_photo_profile():
     p = _vehicle_photo_path()
     if not p:
         abort(404)
+    # Anzeige-fertiger Downscale (Auftrag 29.12.): 4K-Quellen koennen in
+    # kleinen Boxen (Header 235x175) je nach Browser-Scaling-Pipeline
+    # blocky/unscharf rendern; eine 1400px-WebP ist ueberall scharf und
+    # dekodiert schneller. Cache via mtime gegen die Quelle.
+    try:
+        from PIL import Image
+        norm = os.path.join(DATA_DIR, "vehicle-photo-profile.norm.webp")
+        if os.path.isfile(norm) and os.path.getmtime(norm) >= os.path.getmtime(p):
+            p = norm
+        else:
+            im = Image.open(p)
+            if max(im.size) > 1400:
+                im.thumbnail((1400, 1400), Image.LANCZOS)
+                im.save(norm, "WEBP", quality=92, method=6)
+                p = norm
+    except Exception:
+        pass
     resp = send_file(p)
     resp.headers["Cache-Control"] = "no-store"
     return resp
