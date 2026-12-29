@@ -195,9 +195,11 @@
                 x: x, y: padT + innerH - h, width: widths[i], height: Math.max(h, 1),
                 rx: 2, fill: fill,
                 opacity: hasV ? 1 : 0.45,
-                // Neon-Bloom in der Balkenfarbe (Auftrag 29.12.)
+                // Neon-Bloom in der Balkenfarbe (Auftrag 29.12.); --glow
+                // trägt die Hover-Helllicht-Farbe (theme.css)
                 style: hasV
-                    ? ('filter: drop-shadow(0 0 6px ' + alpha(fill, 0.55) + ')')
+                    ? ('filter: drop-shadow(0 0 6px ' + alpha(fill, 0.55) + ');'
+                       + '--glow: ' + alpha(fill, 0.9))
                     : '',
                 'class': 'vp-bar', 'data-i': off + i, tabindex: 0, role: 'button',
                 'aria-label': dmy(t.start) + ': ' + fmt(t.kwh100, 1) + ' kWh/100 km'
@@ -617,6 +619,10 @@
         }
         var mem = {};
         function fill(cell, t, which) {
+            // Server-gelieferte Adresse (Cache-Treffer, Auftr. 29.12.):
+            // nicht noch einmal fetchen — Kontingent bei Nominatim sparen
+            var txt = (cell.textContent || '').trim();
+            if (txt && txt !== '—') return;
             var c = coordsOf(t, which);
             if (!c) { cell.textContent = '—'; return; }
             var ck = which + ':' + c.lat + ',' + c.lon;

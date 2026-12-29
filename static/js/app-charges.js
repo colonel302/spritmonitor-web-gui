@@ -11,7 +11,11 @@ const neonGlow = {
             return;
         }
         chart.ctx.save();
-        chart.ctx.shadowBlur = 10;
+        // Hover (Auftrag 29.12.): beim Überfahren leuchtet der aktivierte
+        // Punkt/die Linie heller, wie die Elemente auf der Startseite
+        var act = 0;
+        try { act = chart.getActiveElements().length; } catch (e) { act = 0; }
+        chart.ctx.shadowBlur = act ? 18 : 10;
         chart.ctx.shadowColor = 'rgba(34, 211, 238, .75)';
     },
     afterDatasetsDraw: function(chart) {

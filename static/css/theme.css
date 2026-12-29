@@ -533,6 +533,27 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
   box-shadow: 0 0 6px var(--vp-low, #0e7490);
 }
 
+/* Hover-Bloom (Auftrag 29.12.): Balken, Kalender-Zellen, Wochentags-
+   Balken und Dots leuchten bei Mouseover hell wie die Karten/Chips der
+   Startseite; --glow trägt app-trips.js pro Balken in seiner Farbe */
+.vp-bar { cursor: pointer; }
+[data-ui-theme="neon"] .vp-bar:hover,
+[data-ui-theme="neon"] .vp-bar:focus-visible {
+  filter: drop-shadow(0 0 12px var(--glow, rgba(34, 211, 238, .9)))
+          brightness(1.18);
+}
+[data-ui-theme="neon"] .cal-chart rect:hover {
+  filter: drop-shadow(0 0 9px rgba(34, 211, 238, .85)) brightness(1.3);
+}
+[data-ui-theme="neon"] .cal-bar:hover {
+  box-shadow: 0 0 12px var(--vp-low, #0e7490);
+  filter: brightness(1.15);
+}
+[data-ui-theme="neon"] .state-dot:hover,
+[data-ui-theme="neon"] .ov-dot-g:hover {
+  box-shadow: 0 0 6px rgba(34, 211, 238, .9), 0 0 14px rgba(34, 211, 238, .6);
+}
+
 /* --- Neon-Box-Effekt (Ref: CodePen qEaXVPo, Barmajli: box-shadow 8/20)
    NUR fuer die KPI-Symbole, nur Neon-Theme; kein Flicker --- */
 [data-ui-theme="neon"] .kpi-chip.chip-primary { box-shadow: 0 0 8px rgba(99, 102, 241, .80), 0 0 20px rgba(99, 102, 241, .50); }
