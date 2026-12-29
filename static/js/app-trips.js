@@ -353,11 +353,26 @@
                 var ll = t.points.map(function(p) { return [p[1], p[2]]; });
                 if (!map) {
                     map = L.map('trip-map', { scrollWheelZoom: false });
-                    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        maxZoom: 18,
-                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" '
-                            + 'rel="noopener">OpenStreetMap</a>-Mitwirkende'
-                    }).addTo(map);
+                    // Anbieter-Wahl (Auftrag 29.12.): Einstellungen -> Fahrt-Karte.
+                    // Google-Kacheln ohne API-Key sind ein ToS-Grauzone (siehe
+                    // Hinweis in den Einstellungen); Default bleibt OSM.
+                    var provider =
+                        (document.getElementById('trip-map').dataset.provider) || 'osm';
+                    if (provider === 'google') {
+                        L.tileLayer(
+                            'https://mt{s}.google.com/vt/lyrs=m&hl=de&x={x}&y={y}&z={z}', {
+                                maxZoom: 19,
+                                subdomains: '0123',
+                                attribution: '&copy; <a href="https://maps.google.com/'
+                                    + 'intl/de/help/terms_maps.html" rel="noopener">Google</a>'
+                            }).addTo(map);
+                    } else {
+                        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                            maxZoom: 18,
+                            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" '
+                                + 'rel="noopener">OpenStreetMap</a>-Mitwirkende'
+                        }).addTo(map);
+                    }
                 }
                 if (layer) map.removeLayer(layer);
                 layer = L.layerGroup([

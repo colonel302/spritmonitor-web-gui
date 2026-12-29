@@ -102,7 +102,8 @@ def security_headers(resp):
     resp.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
         "img-src 'self' data: https://www.spritmonitor.de "
-        "https://tile.openstreetmap.org; "
+        "https://tile.openstreetmap.org https://mt0.google.com "
+        "https://mt1.google.com https://mt2.google.com https://mt3.google.com; "
         "style-src 'self' 'unsafe-inline'; script-src 'self'; "
         "font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
     )
@@ -1035,6 +1036,8 @@ def trips_page():
     trips = api_request("/trips")
     ctx["trips_data"] = trips if "error" not in trips else {"trips": [], "active": {}}
     ctx["trips_stale"] = "404" in str(trips.get("error", ""))
+    # Karten-Anbieter der Fahrt-Karte (Auftrag 29.12.), aus den GUI-Einstellungen
+    ctx["map_provider"] = _gui_settings().get("map_provider", "osm")
     return render_template("trips_page.html", **ctx)
 
 
@@ -1700,16 +1703,56 @@ def vehicle_photo_profile():
     return resp
 
 
+# ---------- Einstellungen: Fahrt-Karten-Anbieter (Auftrag 29.12.) ----------
+
+GUI_SETTINGS_FILE = "gui-settings.json"
+MAP_PROVIDERS = ("osm", "google")
+
+
+def _gui_settings() -> dict:
+    try:
+        with open(os.path.join(DATA_DIR, GUI_SETTINGS_FILE),
+                  encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_gui_settings(data: dict) -> None:
+    target = os.path.join(DATA_DIR, GUI_SETTINGS_FILE)
+    tmp = target + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(data, fh)
+    os.replace(tmp, target)
+
+
 @app.route("/settings")
 def settings_page():
-    """Seite fuer Fahrzeugfoto-Upload und Passwort-Verwaltung (Menuepunkt)."""
+    """Seite fuer Fahrzeugfoto-Upload, Karten-Anbieter und Passwort-
+    Verwaltung (Menuepunkt)."""
     return render_template(
         "settings.html",
         custom_photo_url=url_for("vehicle_photo") if _vehicle_photo_paths()[0] else None,
         custom_photo_rear_url=url_for("vehicle_photo_rear")
         if _vehicle_photo_paths()[1] else None,
         custom_photo_profile_url=url_for("vehicle_photo_profile")
-        if _vehicle_photo_path() else None)
+        if _vehicle_photo_path() else None,
+        map_provider=_gui_settings().get("map_provider", "osm"))
+
+
+@app.route("/settings/map", methods=["POST"])
+def settings_map():
+    """Kachel-Quelle der Fahrt-Karte waehlen (OSM oder Google-Tiles);
+    persistiert in DATA_DIR/gui-settings.json (Auftrag 29.12.)."""
+    provider = request.form.get("map_provider", "osm")
+    if provider not in MAP_PROVIDERS:
+        provider = "osm"
+    settings = _gui_settings()
+    settings["map_provider"] = provider
+    _save_gui_settings(settings)
+    flash(f"Karten-Anbieter auf {provider} gesetzt.", "success")
+    return redirect(url_for("settings_page") + "#karte")
 
 
 @app.route("/settings/photo", methods=["POST"])

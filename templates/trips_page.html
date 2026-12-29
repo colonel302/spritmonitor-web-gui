@@ -107,7 +107,8 @@
                 kommt vom Fahrzeug-Tracker (GPS) und wird nur aufgezeichnet,
                 solange das Add-on laeuft.
             </p>
-            <div id="trip-map" style="height: 420px; border-radius: .5rem;"
+            <div id="trip-map" data-provider="{{ map_provider }}"
+                 style="height: 420px; border-radius: .5rem;"
                  aria-label="Karte mit dem Track der gewaehlten Fahrt"></div>
             <div class="small text-body-secondary mt-2" id="map-nogps" style="display: none;">
                 Fuer diese Fahrt liegen keine GPS-Punkte vor — die Aufzeichnung

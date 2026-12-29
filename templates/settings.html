@@ -77,6 +77,37 @@
         </div>
     </div>
     <div class="col-lg-6">
+        <div class="card glass h-100" id="karte">
+            <div class="card-body">
+                <h1 class="h5 mb-3"><i class="bi bi-map me-1"></i>Fahrt-Karte</h1>
+                <p class="small text-body-secondary">
+                    Kachel-Quelle der Fahrt-Karte auf /trips: OpenStreetMap
+                    (Standard, frei nutzbar) oder Google Maps. Hinweis zu
+                    Google: die Kacheln ohne Google-API-Key direkt in Leaflet
+                    zu laden, umgeht den Google-Services-Vertrag — fuer die
+                    private Nutzung nach eigenem Ermessen; die rechtlich
+                    saubere Variante waere die Maps-JavaScript-API mit eigenem Key.
+                </p>
+                <form method="post" action="{{ url_for('settings_map') }}">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                    <div class="mb-2">
+                        <label class="form-label small" for="map_provider">Anbieter</label>
+                        <select id="map_provider" name="map_provider"
+                                class="form-select form-select-sm">
+                            <option value="osm"
+                                    {% if map_provider == 'osm' %}selected{% endif %}>OpenStreetMap</option>
+                            <option value="google"
+                                    {% if map_provider == 'google' %}selected{% endif %}>Google Maps</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-sm btn-primary">
+                        <i class="bi bi-check2 me-1"></i>Übernehmen
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
         <div class="card glass h-100">
             <div class="card-body">
                 <h1 class="h5 mb-3"><i class="bi bi-shield-lock me-1"></i>Passwort</h1>
