@@ -23,8 +23,8 @@ in `CREDITS.md`. Keine Node-Runtime, kein vendorierter Fremdcode im Image.
 ### 1. Repository klonen
 
 ```bash
-git clone https://github.com/colonel302/spritmonitor-web-gui.git
-cd spritmonitor-web-gui
+git clone https://github.com/colonel302/tachostat.git
+cd tachostat
 ```
 
 ### 2. Konfiguration (.env) und Start
