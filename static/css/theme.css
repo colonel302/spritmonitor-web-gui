@@ -755,10 +755,10 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
   --chart-tip-title: #0f172a;
   --chart-tip-body: #334155;
   /* Fahrten-Palette im Startseite-Konzept (Auftrag 29.12.):
-     ueber Schnitt = Amber, unter Schnitt = Cyan/Teal; Kalender aus
-     einer Basisfarbe mit Alpha-Rampe */
-  --vp-high: #b45309;
-  --vp-low: #0e7490;
+     ueber Schnitt = Orange, unter Schnitt = Gruen (Ansage 29.12.);
+     Kalender aus einer Basisfarbe mit Alpha-Rampe */
+  --vp-high: #c2410c;
+  --vp-low: #15803d;
   --cal-base: #0284c7;
 }
 [data-bs-theme="dark"] {
@@ -769,8 +769,8 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
   --chart-tip-border: rgba(34, 211, 238, 0.35);
   --chart-tip-title: #e6edf3;
   --chart-tip-body: #c3cfd9;
-  --vp-high: #fbbf24;
-  --vp-low: #22d3ee;
+  --vp-high: #fb923c;
+  --vp-low: #4ade80;
   --cal-base: #22d3ee;
 }
 

@@ -88,10 +88,15 @@
     var curDays = 30;
 
     function mean(list) {
-        if (!list.length) return 0;
-        var s = 0;
-        list.forEach(function(t) { s += t.kwh100 || 0; });
-        return s / list.length;
+        // Fahrten ohne Verbrauchsdaten (kwh100 null, z. B. Kurzstrecke ohne
+        // SOC-Aufloesung) duerfen den Schnitt NICHT mit 0 verwaessern
+        // (Auftrag 29.12., Befund 16.12.-Fahrt)
+        var s = 0, n = 0;
+        list.forEach(function(t) {
+            if (t.kwh100 === null || t.kwh100 === undefined) return;
+            s += t.kwh100; n += 1;
+        });
+        return n ? s / n : 0;
     }
 
     function detail(i) {
@@ -113,6 +118,7 @@
             '<div class="d-flex justify-content-between small"><span class="text-body-secondary">Energie</span><b>' + (t.kwh !== null ? fmt(t.kwh, 1) + ' kWh' : '—') + '</b></div>' +
             '<div class="d-flex justify-content-between small"><span class="text-body-secondary">Ø Tempo</span><b>' + (t.speed !== null ? fmt(t.speed, 0) + ' km/h' : '—') + '</b></div>' +
             '<div class="d-flex justify-content-between small"><span class="text-body-secondary">Start</span><b>' + hm(t.start) + '</b></div>' +
+            '<div class="d-flex justify-content-between small"><span class="text-body-secondary">Ende</span><b>' + hm(t.end) + '</b></div>' +
             '</div>';
         Array.prototype.forEach.call(chartBox.querySelectorAll('.vp-bar'), function(b, bi) {
             b.setAttribute('stroke', bi === i ? cssVar('--chart-strong', '#e6edf3') : 'none');
@@ -159,6 +165,10 @@
                 fill: cssVar('--chart-text', '#8494a7'), 'font-size': 11 }, svg);
             tl.textContent = v;
         }
+        // Einheit an der y-Skala (Auftrag 29.12.), ueber den Marken
+        var yl = svgEl('text', { x: 0, y: 8, 'text-anchor': 'start',
+            fill: cssVar('--chart-text', '#8494a7'), 'font-size': 10 }, svg);
+        yl.textContent = 'kWh/100 km';
         // x-Labels (ca. 6 Datumsmarken)
         var step = Math.max(1, Math.floor(list.length / 6));
         var x = padL;
@@ -174,11 +184,17 @@
         x = padL;
         list.forEach(function(t, i) {
             var h = innerH * ((t.kwh100 || 0) / ymax);
+            // ohne Verbrauchsdaten: neutraler Balken statt "gruen = sparsam"
+            var hasV = t.kwh100 !== null && t.kwh100 !== undefined;
             var r = svgEl('rect', {
                 x: x, y: padT + innerH - h, width: widths[i], height: Math.max(h, 1),
-                rx: 2, fill: (t.kwh100 || 0) > avg
-                    ? cssVar('--vp-high', '#b45309')
-                    : cssVar('--vp-low', '#0e7490'),
+                rx: 2,
+                fill: hasV
+                    ? ((t.kwh100 > avg)
+                        ? cssVar('--vp-high', '#b45309')
+                        : cssVar('--vp-low', '#0e7490'))
+                    : cssVar('--chart-text', '#8494a7'),
+                opacity: hasV ? 1 : 0.45,
                 'class': 'vp-bar', 'data-i': off + i, tabindex: 0, role: 'button',
                 'aria-label': dmy(t.start) + ': ' + fmt(t.kwh100, 1) + ' kWh/100 km'
             }, svg);
@@ -192,7 +208,7 @@
             stroke: cssVar('--chart-strong', '#e6edf3'), 'stroke-width': 1.5, 'stroke-dasharray': '7 5' }, svg);
         var al = svgEl('text', { x: W - padR, y: ay - 8, 'text-anchor': 'end',
             fill: cssVar('--chart-strong', '#e6edf3'), 'font-size': 12 }, svg);
-        al.textContent = 'Schnitt ' + fmt(avg, 1);
+        al.textContent = 'Schnitt ' + fmt(avg, 1) + ' kWh/100 km';
         // Klick/Tastatur -> Details
         Array.prototype.forEach.call(svg.querySelectorAll('.vp-bar'), function(b) {
             function pick() {
@@ -224,6 +240,9 @@
                     + cssVar('--vp-high', '#b45309') + '"></span> über dem Schnitt ' +
                 '<span class="vp-swatch" style="background:'
                     + cssVar('--vp-low', '#0e7490') + '"></span> unter dem Schnitt' +
+                '<span class="vp-swatch" style="background:'
+                    + cssVar('--chart-text', '#8494a7')
+                    + ';opacity:.45"></span> ohne Verbrauchsdaten' +
                 '<span class="ms-3">' + list.length + ' Fahrten, ' + thousand(totalKm) + ' km, ' +
                 thousand(totalKwh) + ' kWh</span>';
         }
@@ -569,4 +588,51 @@
             draw(idxs[0]);
         }
     }
+
+    // ------------------------------------------------------------------
+    // 4) Start/Ziel-Adressen in der Fahrt-Liste (Auftrag 29.12.):
+    // lazy pro Zeile (IntersectionObserver, rootMargin 200px); der
+    // Server-Endpunkt /api/geocode geocodiert via OSM-Nominatim mit
+    // Cache + 1-Req/s-Throttle — keine Bulk-Last beim Seitenaufruf
+    // ------------------------------------------------------------------
+    (function geocodeRows() {
+        var rows = document.querySelectorAll('tr.trip-row[data-start]');
+        if (!rows.length || !('IntersectionObserver' in window)) return;
+        var byStart = {};
+        trips.forEach(function(t) { byStart[t.start] = t; });
+        function coordsOf(t, which) {
+            if (!t || !t.points || !t.points.length) return null;
+            var p = which === 'start' ? t.points[0]
+                : t.points[t.points.length - 1];
+            return p ? { lat: p[1], lon: p[2] } : null;
+        }
+        var mem = {};
+        function fill(cell, t, which) {
+            var c = coordsOf(t, which);
+            if (!c) { cell.textContent = '—'; return; }
+            var ck = which + ':' + c.lat + ',' + c.lon;
+            if (mem[ck]) { cell.textContent = mem[ck]; return; }
+            fetch('/api/geocode?lat=' + c.lat + '&lon=' + c.lon)
+                .then(function(r) { return r.json(); })
+                .then(function(j) {
+                    var a = j.address || '—';
+                    mem[ck] = a;
+                    cell.textContent = a;
+                })
+                .catch(function() { cell.textContent = '—'; });
+        }
+        var io = new IntersectionObserver(function(entries) {
+            entries.forEach(function(en) {
+                if (!en.isIntersecting) return;
+                io.unobserve(en.target);
+                var t = byStart[en.target.getAttribute('data-start')];
+                Array.prototype.forEach.call(
+                    en.target.querySelectorAll('.addr'),
+                    function(cell) {
+                        fill(cell, t, cell.getAttribute('data-addr'));
+                    });
+            });
+        }, { rootMargin: '200px' });
+        Array.prototype.forEach.call(rows, function(tr) { io.observe(tr); });
+    })();
 })();

@@ -143,8 +143,10 @@
                         {% for trip in trips_data.trips | reverse %}
                         <tr class="trip-row" data-start="{{ trip.start }}" style="cursor: pointer;"
                             title="Klick: Track dieser Fahrt in der Karte zeigen">
-                            <td>{{ trip.start[:16] | replace('T', ' ') }}</td>
-                            <td>{{ trip.end[:16] | replace('T', ' ') }}</td>
+                            <td>{{ trip.start[:16] | replace('T', ' ') }}
+                                <div class="small text-body-secondary addr" data-addr="start">—</div></td>
+                            <td>{{ trip.end[:16] | replace('T', ' ') }}
+                                <div class="small text-body-secondary addr" data-addr="end">—</div></td>
                             <td class="text-end">{{ trip.km }}</td>
                             <td class="text-end">{{ trip.minutes }}</td>
                             <td class="text-end">{{ trip.kwh if trip.kwh else '—' }}</td>

@@ -18,6 +18,7 @@ import secrets
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import uuid
 import urllib.request
@@ -1768,6 +1769,97 @@ def settings_map():
     _save_gui_settings(settings)
     flash(f"Karten-Anbieter auf {provider} gesetzt.", "success")
     return redirect(url_for("settings_page") + "#karte")
+
+
+# --- Reverse-Geocoding fuer die Fahrt-Liste (Auftrag 29.12.) -------------
+# Start/Ziel-Adressen via OSM-Nominatim: kostenlos, kein Billing, kein
+# Tages-Call-Limit wie beim Google-Demo-Key. Nominatim-Nutzungsrichtlinie:
+# max. 1 Request/Sekunde + eigenstaendiger User-Agent; Antworten landen in
+# DATA_DIR/geocode-cache.json, damit jede Koordinate nur einmal abgefragt
+# wird. Lazy pro Tabellen-Zeile (IntersectionObserver in app-trips.js).
+GEOCODE_CACHE_FILE = "geocode-cache.json"
+_GEO_LOCK = threading.Lock()
+_GEO_LAST = [0.0]
+
+
+def _geocode_cache() -> dict:
+    path = os.path.join(DATA_DIR, GEOCODE_CACHE_FILE)
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _geocode_save(cache: dict) -> None:
+    path = os.path.join(DATA_DIR, GEOCODE_CACHE_FILE)
+    try:
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(cache, fh, ensure_ascii=False)
+    except Exception:
+        pass
+
+
+def _nominatim_short(lat: float, lon: float):
+    """Kompakte deutsche Adresse aus Nominatim-reverse, sonst None."""
+    url = ("https://nominatim.openstreetmap.org/reverse?format=jsonv2"
+           "&lat={lat}&lon={lon}&zoom=18&addressdetails=1"
+           "&accept-language=de")
+    req = urllib.request.Request(url.format(lat=lat, lon=lon), headers={
+        "User-Agent": "TachoStat-GUI/1.0 (private Spritmonitor-web-gui-"
+                      "installation; reverse geocoding)",
+        "Accept": "application/json",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            data = json.load(resp)
+    except Exception:
+        return None
+    addr = data.get("address") or {}
+    street = (addr.get("road") or addr.get("pedestrian")
+              or addr.get("footway") or "")
+    house = addr.get("house_number") or ""
+    place = (addr.get("city") or addr.get("town") or addr.get("village")
+             or addr.get("municipality") or addr.get("suburb") or "")
+    zipc = addr.get("postcode") or ""
+    line1 = (street + " " + house).strip()
+    line2 = (zipc + " " + place).strip()
+    if line1 and line2:
+        return line1 + ", " + line2
+    if line1:
+        return line1
+    if line2:
+        return line2
+    parts = (data.get("display_name") or "").split(",")
+    return parts[0][:80] if parts else None
+
+
+@app.route("/api/geocode")
+def api_geocode():
+    """Adresse fuer eine Koordinate (Cache-first, Nominatim 1 Req/s)."""
+    try:
+        lat = round(float(request.args.get("lat")), 5)
+        lon = round(float(request.args.get("lon")), 5)
+    except (TypeError, ValueError):
+        return jsonify({"error": "lat/lon fehlt"}), 400
+    if not (-90 <= lat <= 90) or not (-180 <= lon <= 180):
+        return jsonify({"error": "Koordinate ungültig"}), 400
+    key = "{},{}".format(lat, lon)
+    cache = _geocode_cache()
+    if key in cache:
+        return jsonify({"address": cache[key]})
+    with _GEO_LOCK:
+        wait = 1.0 - (time.time() - _GEO_LAST[0])
+        if wait > 0:
+            time.sleep(wait)
+        _GEO_LAST[0] = time.time()
+        short = _nominatim_short(lat, lon)
+    if short:
+        cache[key] = short
+        _geocode_save(cache)
+        return jsonify({"address": short})
+    return jsonify({"error": "Nominatim nicht erreichbar"}), 502
 
 
 @app.route("/settings/photo", methods=["POST"])
