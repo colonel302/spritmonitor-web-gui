@@ -98,6 +98,26 @@
     {% set rear_stage_ok = default_stage or (photo_rear and photo_rear_canonical) %}
     {% set cfg = vehicle.get('config', {}) if vehicle else {} %}
     {% set ty = cfg.get('year') or cfg.get('constyear') %}
+    {# Klassifizierung vor der Karte (Auftrag 29.12.): Reifen/Klappen an die
+       Buehne, rechte Liste = Batterie & Laden (ohne soc, das zeigt das
+       Widget) + Sicherheit & Zugang; Bordtechnik + Weitere wandern unter
+       die Buehne links #}
+    {% set ns = namespace(car=[], rest=[]) %}
+    {% set right_keys = [
+        'range', 'range_max_soc', 'target_soc', 'charging_active',
+        'charging_status', 'charging_power', 'charging_power_limit',
+        'inlet_coupler', 'inlet_lock',
+        'lock', 'theft_armed', 'windows_closed', 'tracker', 'ignition',
+        'park_brake'
+    ] %}
+    {% for k in st %}
+        {% if k.startswith('tire_') or k in ('deck_lid', 'charge_flap') %}
+            {% set ns.car = ns.car + [k] %}
+        {% elif k not in right_keys and k not in (
+            'position', 'next_departure', 'wash_water', 'soc') %}
+            {% set ns.rest = ns.rest + [k] %}
+        {% endif %}
+    {% endfor %}
 
     {# Ueberschrift statt duplizierter Uebersicht (Auftrag 28.12.), plus
        Akku-Grafik: Fuellung = SOC, pulsiert waehrend des Ladens #}
@@ -313,28 +333,58 @@
                         <span class="text-body-secondary small">Keine Sensordaten — Connector-Status prüfen.</span>
                         {% endif %}
                     </div>
+                    {# Links unter der Buehne (Auftrag 29.12.): Bordtechnik +
+                       Weitere als zweispaltiges Grid — fuellt den Freiraum
+                       unter dem Fahrzeug und kuerzt die rechte Liste #}
+                    {% if st %}
+                    <div class="status-grid mt-3">
+                        <div>
+                            <div class="cat-h"><i class="bi bi-cpu"></i>Bordtechnik</div>
+                            <div class="status-list">
+                                {% for key in ['position', 'next_departure', 'wash_water'] %}
+                                {% if st.get(key) %}
+                                <div class="status-row">
+                                    <span class="sr-label">{{ dlabel(key) }}</span>
+                                    <span class="sr-value">{{ dvalue(key, st[key].state) }}
+                                        {%- if st[key].unit %} <span class="text-body-secondary small">{{ st[key].unit }}</span>{% endif %}
+                                    </span>
+                                </div>
+                                {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div>
+                            <div class="cat-h"><i class="bi bi-dots-grid"></i>Weitere</div>
+                            <div class="status-list">
+                                {% for key in ns.rest %}
+                                <div class="status-row">
+                                    <span class="sr-label">{{ dlabel(key) }}</span>
+                                    <span class="sr-value">{{ dvalue(key, st[key].state) }}
+                                        {%- if st[key].unit %} <span class="text-body-secondary small">{{ st[key].unit }}</span>{% endif %}
+                                    </span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
                 </div>
                 <div class="col-12 col-lg-4">
                     {# Status in Kategorien (Auftrag 28.12.: "KPIs nicht in
                        Kategorien sortiert"): Reifen/Klappen stehen bereits
                        an der Buehne, hier nur die uebrigen Werte. #}
                     {% if st %}
-                    {# Jinja kann keine Listenkomprehensionen: ueber
-                       namespace sammeln (Auftrag 28.12.) #}
-                    {% set ns = namespace(car=[], listed=[], rest=[]) %}
-                    {% for k in st %}
-                        {% if k.startswith('tire_') or k in ('deck_lid', 'charge_flap') %}
-                            {% set ns.car = ns.car + [k] %}
-                        {% endif %}
-                    {% endfor %}
+                    {# Rechte Liste (Auftrag 29.12. entschlackt): Batterie &
+                       Laden ohne soc (das Widget zeigt ihn oben) + Sicherheit
+                       & Zugang; Bordtechnik/Weitere stehen links unter der
+                       Buehne #}
                     {% set groups = [
                         ('bi-battery', 'Batterie & Laden',
-                         ['soc', 'range', 'range_max_soc', 'target_soc', 'charging_active',
+                         ['range', 'range_max_soc', 'target_soc', 'charging_active',
                           'charging_status', 'charging_power', 'charging_power_limit',
                           'inlet_coupler', 'inlet_lock']),
                         ('bi-shield-lock', 'Sicherheit & Zugang',
-                         ['lock', 'theft_armed', 'windows_closed', 'tracker', 'ignition', 'park_brake']),
-                        ('bi-cpu', 'Bordtechnik', ['position', 'next_departure', 'wash_water'])
+                         ['lock', 'theft_armed', 'windows_closed', 'tracker', 'ignition', 'park_brake'])
                     ] %}
                     {% for icon, title, keys in groups %}
                         {% set present = keys | select('in', st) | list %}
@@ -342,7 +392,6 @@
                         <div class="cat-h"><i class="bi {{ icon }}"></i>{{ title }}</div>
                         <div class="status-list mb-3">
                             {% for key in present %}
-                            {% set ns.listed = ns.listed + [key] %}
                             <div class="status-row">
                                 <span class="sr-label">{{ dlabel(key) }}</span>
                                 <span class="sr-value">{{ dvalue(key, st[key].state) }}
@@ -354,25 +403,6 @@
                         </div>
                         {% endif %}
                     {% endfor %}
-                    {% for k in st %}
-                        {% if k not in ns.car and k not in ns.listed %}
-                            {% set ns.rest = ns.rest + [k] %}
-                        {% endif %}
-                    {% endfor %}
-                    {% set rest = ns.rest %}
-                    {% if rest %}
-                    <div class="cat-h"><i class="bi bi-dots-grid"></i>Weitere</div>
-                    <div class="status-list">
-                        {% for key in rest %}
-                        <div class="status-row">
-                            <span class="sr-label">{{ dlabel(key) }}</span>
-                            <span class="sr-value">{{ dvalue(key, st[key].state) }}
-                                {%- if st[key].unit %} <span class="text-body-secondary small">{{ st[key].unit }}</span>{% endif %}
-                            </span>
-                        </div>
-                        {% endfor %}
-                    </div>
-                    {% endif %}
                     {% else %}
                         {% if vehicle_stale %}
                         <div class="alert alert-warning">
@@ -401,7 +431,7 @@
           'eco_index', 'last_charge_cost', 'last_charge_price', 'cost_per_km',
           'cost_per_100km', 'trend']),
         ('bi-wrench', 'Fahrt & Service',
-         ['total_km', 'rank_pos', 'rank_total', 'next_service_km', 'next_service_date'])
+         ['rank_pos', 'rank_total', 'next_service_km', 'next_service_date'])
     ] %}
     {% set kpi_listed = ['make_model', 'plate'] %}
     {% for icon, title, keys in kpi_groups %}

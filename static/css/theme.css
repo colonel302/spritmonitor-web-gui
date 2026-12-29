@@ -507,10 +507,17 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
               inset 0 0 18px rgba(34, 211, 238, .05),
               var(--glass-shadow);
 }
-[data-ui-theme="neon"] .battery-widget {
-  border: 1px solid rgba(34, 211, 238, .30);
-  box-shadow: 0 0 10px rgba(34, 211, 238, .20),
-              inset 0 0 10px rgba(34, 211, 238, .06);
+/* Neon-Rand um das Akku-Widget entfernt (Auftrag 29.12.: wirft nicht
+   gut ab); das Widget bleibt uebrige Glas-Optik ohne eigenen Ring */
+
+/* Zweispaltiges Status-Grid links unter der Buehne (Auftrag 29.12.) */
+.status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 1.5rem;
+}
+@media (max-width: 575.98px) {
+    .status-grid { grid-template-columns: 1fr; }
 }
 /* Neon-Bloom fuer die Diagramm-Elemente auf den neuen Seiten
    (Auftrag 29.12.): Kalender-Zellen, Wochentags-Balken; die Verbrauch-
