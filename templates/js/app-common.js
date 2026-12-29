@@ -323,6 +323,35 @@ document.querySelectorAll('img.vehicle-img').forEach(function (img) {
     else img.addEventListener('load', apply, { once: true });
 });
 
+// Foto-Spalte passt sich an die Header-Inhaltshoehe (Auftrag 29.12.):
+// Spaltenbreite = Zeilenhoehe (Mittel-Spalte) x natives AspectRatio,
+// damit die Foto-Oberkante auf der Titel-Oberkante und die
+// Unterkante auf der Micro-Zeilen-Unterkante liegt. height:100% allein
+// lost den Flex-Chicken-Egg nicht (Prozent gegen gestreachte Hoehe).
+(function () {
+    const col = document.querySelector('.vehicle-image-column');
+    const img = col && col.querySelector('.vehicle-img');
+    const center = document.querySelector('.vehicle-header .flex-grow-1');
+    if (!col || !img || !center) return;
+    function fit() {
+        if (window.innerWidth < 576) { col.style.width = ''; return; }
+        const h = center.offsetHeight;
+        const ratio = img.naturalWidth / img.naturalHeight;
+        if (ratio > 0 && h > 0) {
+            col.style.width = Math.round(h * ratio) + 'px';
+        }
+    }
+    if (img.complete && img.naturalWidth > 0) fit();
+    else img.addEventListener('load', fit);
+    window.addEventListener('resize', fit);
+    // Die Mittel-Spalte waechst nach dem ersten Layout (Metrics/Zeilen-
+    // umbrüche): ResizeObserver haelt die Spaltenbreite nach
+    if (window.ResizeObserver) {
+        new ResizeObserver(function () { fit(); }).observe(center);
+    }
+    setTimeout(fit, 300);
+})();
+
 
 // Event-Verdrahtung der Filter/Buttons (CSP-Haertung, ersetzt Inline-Handler)
 (function () {

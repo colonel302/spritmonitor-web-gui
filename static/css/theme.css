@@ -322,15 +322,21 @@
 [data-bs-theme="dark"] .navbar .nav-link.active { color: #e2e8f0; background: rgba(129, 140, 248, .22); }
 
 /* Fahrzeug-Header: grosser Bildblock + Specs-Grid */
+/* Foto-Spalte (Auftrag 29.12.): Breite folgt dem Bild; die Hoehe
+   stretcht auf die volle Header-Inhaltshoehe (Oberkante Titel bis
+   Unterkante Micro-Zeile) */
 .vehicle-image-column {
-    width: 235px;
+    width: auto;
     display: flex; flex-direction: column;
     align-items: center; justify-content: flex-start;
     gap: .6rem; flex-shrink: 0;
 }
+/* Box = Spaltenbreite (per JS aus Zeilenhoehe x nativer AspektRatio
+   gesetzt) x gestreachte Zeilenhoehe; deckt sich mit dem nativen
+   Massstab, also kein Beschnitt/Verzerrung */
 .vehicle-image-column .vehicle-img {
-    width: 100%; height: 175px; min-height: 0;
-    align-self: auto; object-fit: cover;
+    width: 100%; height: 100%; min-height: 0;
+    align-self: stretch; object-fit: cover; padding: 0;
 }
 .vehicle-specs {
     display: grid;
@@ -354,6 +360,9 @@
     }
     /* Kennzeichen auf Handybreitengeraet klein halten (Auftrag 28.12.) */
     .smplate-img { max-width: 210px; }
+    /* Rechte Plate-Spalte bricht auf Handy unter den Header und wird
+       eigene, zentrierte Zeile (Auftrag 29.12.) */
+    .vehicle-plate-column { width: 100%; justify-content: center; }
     /* Navbar-Umbruch: sechs Menuepunkte passen auf 375 px nicht in eine
        Zeile und erzeugten horizontalen Umlauf (QA-Befund 28.12.) */
     .navbar .navbar-nav { flex-wrap: wrap; }
@@ -572,6 +581,22 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
    Gleiche Look-Sprache wie der Foto-Stift, Formular als kompaktes Panel */
 /* Kennzeichen auf 90% der Spaltenbreite (Auftrag 27.12.: "etwas gross,
    auf 90% verkleinern"); zentriert ueber align-items der Spalte */
+/* Rechte Kennzeichen-Spalte (Auftrag 29.12.): Kennzeichen rechts im
+   Header, vertikal zentriert; Buchstabenhoehe an die Spec-Werte
+   angeglichen (CAP_H/PLATE_H ≈ .66; Spec-Wert 1.02rem → cap ≈ 11.7px
+   → Plattenhoehe ≈ 1.1em) */
+.vehicle-plate-column {
+    flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center;
+    align-self: stretch;
+}
+.vehicle-plate-column .plate-wrap { width: auto; }
+.vehicle-plate-column .smplate-img {
+    width: auto; height: 1.1em; max-width: none; margin-inline: 0;
+}
+.vehicle-plate-column .smplate { height: 1.2em; font-size: .82rem; }
+.vehicle-plate-column .smplate__band,
+.vehicle-plate-column .smplate__seal { height: 1.2em; width: auto; }
 .plate-wrap { position: relative; display: block; width: 90%; z-index: 5; }
 .plate-edit {
   position: absolute; right: -.75rem; top: -.75rem; z-index: 2;

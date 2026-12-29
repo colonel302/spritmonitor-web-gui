@@ -28,6 +28,91 @@
                         <i class="bi bi-car-front-fill fs-1"></i>
                       </div>
                     {% endif %}
+                </div>
+                <!-- Rechte Spalte: Modell + Link + Specs-Grid -->
+                <div class="flex-grow-1" style="min-width: 0;">
+                    {% if vehicle.get('make') or vehicle.get('model') %}
+                      {# Baujahr + Variante als Teil der Titelzeile (Auftrag 25.12.):
+                         "Mercedes-Benz CLA-Klasse (2026) - 350 EQ 4Matic" #}
+                      {% set ty = cfg.get('year') or cfg.get('year_of_manufacture') or cfg.get('manufacture_year') or cfg.get('constyear') %}
+                      {% set tv = cfg.get('modelname') %}
+                      <div class="fs-4 fw-bold">{{ vehicle.make }} {{ vehicle.model }}{% if ty %} ({{ ty }}){% endif %}{% if tv %} - {{ tv }}{% endif %}</div>
+                    {% endif %}
+                    {% if vehicle.id %}
+                      <a class="opacity-75 small mb-1 d-inline-block text-decoration-none"
+                         href="https://www.spritmonitor.de/de/detailansicht/{{ vehicle.id }}.html"
+                         target="_blank" rel="noopener"
+                         title="Fahrzeugseite auf Spritmonitor öffnen">
+                        Spritmonitor-Fahrzeug #{{ vehicle.id }} <i class="bi bi-box-arrow-up-right"></i>
+                      </a>
+                    {% else %}
+                      <div class="opacity-75 small mb-1">Spritmonitor-Fahrzeug</div>
+                    {% endif %}
+                    <!-- Fahrzeugdaten aus Spritmonitor (getconfig.json);
+                         nur vorhandene Felder, als kompaktes Grid -->
+                    <div class="vehicle-specs">
+                        {# Echte Key-Namen aus getconfig.json (Stand 25.12.2026):
+                           constyear, modelname, fuelconfiguration (5 = Elektro),
+                           catalogmileage, tankvolume. fuelconfiguration 5 wird als
+                           "Elektro" beschriftet; unbekannte Codes bleiben verborgen
+                           statt eine sinnlose Zahl zu zeigen. #}
+                        {% set is_e = cfg.get('fuelconfiguration') == 5 %}
+                        {% set nsc = namespace(cfg=cfg) %}
+                        {% if is_e and not (cfg.get('fuel') or cfg.get('kraftstoff') or cfg.get('energy_type') or cfg.get('energytype')) %}
+                            {% set nsc.cfg = dict(nsc.cfg, fuel='Elektro') %}
+                        {% endif %}
+                        {% for item in [
+                            {'label': 'Kraftstoff', 'keys': ['fuel', 'kraftstoff', 'energy_type', 'energytype'], 'unit': ''},
+                            {'label': 'Leistung', 'keys': ['power'], 'unit': ' kW'},
+                            {'label': 'Getriebe', 'keys': ['transmission', 'gearbox'], 'unit': ''},
+                            {'label': 'Erstzulassung', 'keys': ['first_registration', 'first_traffic', 'registration_date'], 'unit': ''},
+                            {'label': 'Hubraum', 'keys': ['displacement', 'hubraum', 'cubic_capacity'], 'unit': ' cm³'},
+                            {'label': 'Verbrauch', 'keys': ['consumption', 'energy_consumption', 'stromverbrauch', 'catalogmileage'], 'unit': ' ' ~ ('kWh/100km' if is_e else 'l/100km')},
+                            {'label': 'Leergewicht', 'keys': ['weight', 'curb_weight', 'leergewicht'], 'unit': ' kg'},
+                            {'label': 'Batterie' if is_e else 'Tank', 'keys': ['tankvolume'], 'unit': ' ' ~ ('kWh' if is_e else 'l')},
+                        ] %}
+                            {% set nsv = namespace(val=none) %}
+                            {% for k in item['keys'] %}
+                                {% if nsv.val is none and nsc.cfg.get(k) not in (none, '', 0) %}{% set nsv.val = nsc.cfg.get(k) %}{% endif %}
+                            {% endfor %}
+                            {% if nsv.val is not none %}
+                            <div class="spec">
+                                <span class="spec-label">{{ item.label }}</span>
+                                <span class="spec-value">{{ nsv.val }}{{ item.unit }}</span>
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% if metrics %}
+                    <!-- Variante D: Kennzahlen pro 100 km im Fahrzeug-Header -->
+                    <div class="vehicle-metrics mt-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
+                            <span class="small opacity-75"><i class="bi bi-speedometer2"></i> Pro 100 km · Gesamt</span>
+                        </div>
+                        <div class="vm-row">
+                            {% set m = metrics['all']['d'] %}
+                            <div class="vm-stat vm-blue">
+                                <span class="vm-value" id="h-verbrauch">{{ m.verbrauch }}</span>
+                                <span class="vm-unit">kWh/100km</span>
+                                <span class="vm-base" id="h-verbrauch-base">{{ m.verbrauch_base }}</span>
+                            </div>
+                            <div class="vm-stat vm-green">
+                                <span class="vm-value" id="h-co2">{{ m.co2 }}</span>
+                                <span class="vm-unit">g/km</span>
+                                <span class="vm-base" id="h-co2-base">{{ m.co2_base }}</span>
+                            </div>
+                            <div class="vm-stat vm-orange">
+                                <span class="vm-value" id="h-kosten">{{ m.kosten }}</span>
+                                <span class="vm-unit">EUR/100km</span>
+                                <span class="vm-base" id="h-kosten-base">{{ m.kosten_base }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                <!-- Rechte Spalte: Kennzeichen (Auftrag 29.12.: rechts im Header,
+                     statt unter dem Foto, vertikal zentriert) -->
+                <div class="vehicle-plate-column">
                     {% if vehicle.name %}
                     {% set nm = (vehicle.name|string).replace('-', ' ').replace('·', ' ') %}
                     {% set nm_parts = nm.split(' ', 1) %}
@@ -113,87 +198,6 @@
                         {% if rest %}<span class="smplate__text">{{ rest }}</span>{% endif %}
                     </span>
                     {% endif %}
-                    {% endif %}
-                </div>
-                <!-- Rechte Spalte: Modell + Link + Specs-Grid -->
-                <div class="flex-grow-1" style="min-width: 0;">
-                    {% if vehicle.get('make') or vehicle.get('model') %}
-                      {# Baujahr + Variante als Teil der Titelzeile (Auftrag 25.12.):
-                         "Mercedes-Benz CLA-Klasse (2026) - 350 EQ 4Matic" #}
-                      {% set ty = cfg.get('year') or cfg.get('year_of_manufacture') or cfg.get('manufacture_year') or cfg.get('constyear') %}
-                      {% set tv = cfg.get('modelname') %}
-                      <div class="fs-4 fw-bold">{{ vehicle.make }} {{ vehicle.model }}{% if ty %} ({{ ty }}){% endif %}{% if tv %} - {{ tv }}{% endif %}</div>
-                    {% endif %}
-                    {% if vehicle.id %}
-                      <a class="opacity-75 small mb-1 d-inline-block text-decoration-none"
-                         href="https://www.spritmonitor.de/de/detailansicht/{{ vehicle.id }}.html"
-                         target="_blank" rel="noopener"
-                         title="Fahrzeugseite auf Spritmonitor öffnen">
-                        Spritmonitor-Fahrzeug #{{ vehicle.id }} <i class="bi bi-box-arrow-up-right"></i>
-                      </a>
-                    {% else %}
-                      <div class="opacity-75 small mb-1">Spritmonitor-Fahrzeug</div>
-                    {% endif %}
-                    <!-- Fahrzeugdaten aus Spritmonitor (getconfig.json);
-                         nur vorhandene Felder, als kompaktes Grid -->
-                    <div class="vehicle-specs">
-                        {# Echte Key-Namen aus getconfig.json (Stand 25.12.2026):
-                           constyear, modelname, fuelconfiguration (5 = Elektro),
-                           catalogmileage, tankvolume. fuelconfiguration 5 wird als
-                           "Elektro" beschriftet; unbekannte Codes bleiben verborgen
-                           statt eine sinnlose Zahl zu zeigen. #}
-                        {% set is_e = cfg.get('fuelconfiguration') == 5 %}
-                        {% set nsc = namespace(cfg=cfg) %}
-                        {% if is_e and not (cfg.get('fuel') or cfg.get('kraftstoff') or cfg.get('energy_type') or cfg.get('energytype')) %}
-                            {% set nsc.cfg = dict(nsc.cfg, fuel='Elektro') %}
-                        {% endif %}
-                        {% for item in [
-                            {'label': 'Kraftstoff', 'keys': ['fuel', 'kraftstoff', 'energy_type', 'energytype'], 'unit': ''},
-                            {'label': 'Leistung', 'keys': ['power'], 'unit': ' kW'},
-                            {'label': 'Getriebe', 'keys': ['transmission', 'gearbox'], 'unit': ''},
-                            {'label': 'Erstzulassung', 'keys': ['first_registration', 'first_traffic', 'registration_date'], 'unit': ''},
-                            {'label': 'Hubraum', 'keys': ['displacement', 'hubraum', 'cubic_capacity'], 'unit': ' cm³'},
-                            {'label': 'Verbrauch', 'keys': ['consumption', 'energy_consumption', 'stromverbrauch', 'catalogmileage'], 'unit': ' ' ~ ('kWh/100km' if is_e else 'l/100km')},
-                            {'label': 'Leergewicht', 'keys': ['weight', 'curb_weight', 'leergewicht'], 'unit': ' kg'},
-                            {'label': 'Batterie' if is_e else 'Tank', 'keys': ['tankvolume'], 'unit': ' ' ~ ('kWh' if is_e else 'l')},
-                        ] %}
-                            {% set nsv = namespace(val=none) %}
-                            {% for k in item['keys'] %}
-                                {% if nsv.val is none and nsc.cfg.get(k) not in (none, '', 0) %}{% set nsv.val = nsc.cfg.get(k) %}{% endif %}
-                            {% endfor %}
-                            {% if nsv.val is not none %}
-                            <div class="spec">
-                                <span class="spec-label">{{ item.label }}</span>
-                                <span class="spec-value">{{ nsv.val }}{{ item.unit }}</span>
-                            </div>
-                            {% endif %}
-                        {% endfor %}
-                    </div>
-                    {% if metrics %}
-                    <!-- Variante D: Kennzahlen pro 100 km im Fahrzeug-Header -->
-                    <div class="vehicle-metrics mt-3">
-                        <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
-                            <span class="small opacity-75"><i class="bi bi-speedometer2"></i> Pro 100 km · Gesamt</span>
-                        </div>
-                        <div class="vm-row">
-                            {% set m = metrics['all']['d'] %}
-                            <div class="vm-stat vm-blue">
-                                <span class="vm-value" id="h-verbrauch">{{ m.verbrauch }}</span>
-                                <span class="vm-unit">kWh/100km</span>
-                                <span class="vm-base" id="h-verbrauch-base">{{ m.verbrauch_base }}</span>
-                            </div>
-                            <div class="vm-stat vm-green">
-                                <span class="vm-value" id="h-co2">{{ m.co2 }}</span>
-                                <span class="vm-unit">g/km</span>
-                                <span class="vm-base" id="h-co2-base">{{ m.co2_base }}</span>
-                            </div>
-                            <div class="vm-stat vm-orange">
-                                <span class="vm-value" id="h-kosten">{{ m.kosten }}</span>
-                                <span class="vm-unit">EUR/100km</span>
-                                <span class="vm-base" id="h-kosten-base">{{ m.kosten_base }}</span>
-                            </div>
-                        </div>
-                    </div>
                     {% endif %}
                 </div>
             </div>
