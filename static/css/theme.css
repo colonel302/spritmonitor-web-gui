@@ -322,11 +322,14 @@
 [data-bs-theme="dark"] .navbar .nav-link.active { color: #e2e8f0; background: rgba(129, 140, 248, .22); }
 
 /* Fahrzeug-Header: grosser Bildblock + Specs-Grid */
-/* Foto-Spalte (Auftrag 29.12.): Breite folgt dem Bild; die Hoehe
-   stretcht auf die volle Header-Inhaltshoehe (Oberkante Titel bis
-   Unterkante Micro-Zeile) */
+/* Foto-Spalte (Auftrag 29.12.): feste Breite 420px — eine vom JS gesetzte
+   Breite (Hoehe x Ratio) koppelte Spaltenbreite und Textumbruch
+   (Spec-Grid/Micro-Zeile) ueber Rueckkopplung in eine bistabile
+   Oszillation; mit fester Breite ist der Umbruch konstant und die
+   Hoehen-Ausrichtung stabil. Das Bild fuellt die Box (cover, seitlich
+   ~7% Beschnitt bei 16:9-Quelle) */
 .vehicle-image-column {
-    width: auto;
+    width: 420px;
     display: flex; flex-direction: column;
     align-items: center; justify-content: flex-start;
     gap: .6rem; flex-shrink: 0;
@@ -592,14 +595,26 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
    Header, vertikal zentriert; Buchstabenhoehe an die Spec-Werte
    angeglichen (CAP_H/PLATE_H ≈ .66; Spec-Wert 1.02rem → cap ≈ 11.7px
    → Plattenhoehe ≈ 1.1em) */
+/* Platzierung (Auftrag 29.12. Nachstieg): rechts OBUN (Hoehe der
+   Titelzeile), rechtsbuendig — nicht vertikal zentriert */
 .vehicle-plate-column {
     flex: 0 0 auto;
-    display: flex; align-items: center; justify-content: center;
+    display: flex; align-items: flex-start; justify-content: flex-end;
     align-self: stretch;
+    /* margin-left:auto schiebt die SPALTE ans Zeilenende (justify-content
+       richtet nur die Kinder innerhalb der Spalte) */
+    margin-left: auto;
+}
+/* Desktop: keine Umbruchzeile fuer die Plate-Spalte (nowrap laesst die
+   Mittel-Spalte mit min-width:0 schrumpfen) */
+@media (min-width: 992px) {
+    .vehicle-header .d-flex { flex-wrap: nowrap; }
 }
 .vehicle-plate-column .plate-wrap { width: auto; }
+/* Buchstabenhoehe cap-an-cap an die Titelzeile (fs-4 = 1.5rem,
+   cap ≈ 17px; CAP_H/PLATE_H ≈ .66 → Plattenhoehe ≈ 1.6em) */
 .vehicle-plate-column .smplate-img {
-    width: auto; height: 1.1em; max-width: none; margin-inline: 0;
+    width: auto; height: 1.6em; max-width: none; margin-inline: 0;
 }
 .vehicle-plate-column .smplate { height: 1.2em; font-size: .82rem; }
 .vehicle-plate-column .smplate__band,

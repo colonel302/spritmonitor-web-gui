@@ -332,13 +332,27 @@ document.querySelectorAll('img.vehicle-img').forEach(function (img) {
     const col = document.querySelector('.vehicle-image-column');
     const img = col && col.querySelector('.vehicle-img');
     const center = document.querySelector('.vehicle-header .flex-grow-1');
-    if (!col || !img || !center) return;
+    const title = document.querySelector('.vehicle-header .fs-4');
+    const row = col && col.closest('.d-flex');
+    if (!col || !img || !center || !title || !row) return;
     function fit() {
-        if (window.innerWidth < 576) { col.style.width = ''; return; }
-        const h = center.offsetHeight;
-        const ratio = img.naturalWidth / img.naturalHeight;
-        if (ratio > 0 && h > 0) {
-            col.style.width = Math.round(h * ratio) + 'px';
+        if (window.innerWidth < 576) {
+            col.style.width = ''; col.style.marginTop = ''; img.style.height = '';
+            return;
+        }
+        // Exakte Kanten (Auftrag 29.12. Nachstieg): Oberkante = Oberkante
+        // der Titelzeile, Unterkante = Unterkante der Micro-Zeile
+        const micro = center.querySelector('.vm-row')
+            || center.querySelector('.vehicle-metrics') || center;
+        const tr = title.getBoundingClientRect();
+        const mr = micro.getBoundingClientRect();
+        const rr = row.getBoundingClientRect();
+        // Breite bleibt fix (CSS 420px, s. theme.css-Kommentar zur
+        // Oszillation); gesetzt werden nur Hoehe und Top-Offset
+        const h = Math.round(mr.bottom - tr.top);
+        if (h > 0) {
+            col.style.marginTop = Math.round(tr.top - rr.top) + 'px';
+            img.style.height = h + 'px';
         }
     }
     if (img.complete && img.naturalWidth > 0) fit();
@@ -349,7 +363,19 @@ document.querySelectorAll('img.vehicle-img').forEach(function (img) {
     if (window.ResizeObserver) {
         new ResizeObserver(function () { fit(); }).observe(center);
     }
-    setTimeout(fit, 300);
+    // Konvergenz: Layout wandert nach dem Font-Swap (vm-row umbricht von
+    // zwei auf eine Zeile); rAF ist in headless/throttled Contexts zu langsam
+    // — setInterval 150 ms ueber ~6 Sekunden
+    let ticks = 0;
+    const iv = setInterval(function () {
+        fit();
+        if (++ticks > 40) clearInterval(iv);
+    }, 150);
+    // Font-Swap (self-hosted Roboto) aendert Text-Hoehe der Mittel-Spalte
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () { fit(); });
+    }
+    window.addEventListener('load', fit);
 })();
 
 
