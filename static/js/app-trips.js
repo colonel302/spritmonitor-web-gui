@@ -195,12 +195,10 @@
                 x: x, y: padT + innerH - h, width: widths[i], height: Math.max(h, 1),
                 rx: 2, fill: fill,
                 opacity: hasV ? 1 : 0.45,
-                // Neon-Bloom in der Balkenfarbe (Auftrag 29.12.); --glow
-                // trägt die Hover-Helllicht-Farbe (theme.css)
-                style: hasV
-                    ? ('filter: drop-shadow(0 0 6px ' + alpha(fill, 0.55) + ');'
-                       + '--glow: ' + alpha(fill, 0.9))
-                    : '',
+                // Bloom-Herrschaft liegt im CSS (theme.css .vp-bar): ein
+                // Inline-Filter würde das :hover-Filter ueberstimmen; hier
+                // nur die Glow-Farbe pro Balken
+                style: hasV ? ('--glow: ' + alpha(fill, 0.9)) : '',
                 'class': 'vp-bar', 'data-i': off + i, tabindex: 0, role: 'button',
                 'aria-label': dmy(t.start) + ': ' + fmt(t.kwh100, 1) + ' kWh/100 km'
             }, svg);
@@ -602,13 +600,13 @@
 
     // ------------------------------------------------------------------
     // 4) Start/Ziel-Adressen in der Fahrt-Liste (Auftrag 29.12.):
-    // lazy pro Zeile (IntersectionObserver, rootMargin 200px); der
-    // Server-Endpunkt /api/geocode geocodiert via OSM-Nominatim mit
-    // Cache + 1-Req/s-Throttle — keine Bulk-Last beim Seitenaufruf
+    // Cache-Treffer liefert der Server im HTML; Cache-Misses werden beim
+    // Laden sofort (progressiv) geholt — kein Scroll-Gate mehr; der
+    // Server-Endpunkt /api/geocode throttlelt Nominatim mit 1 Req/s
     // ------------------------------------------------------------------
     (function geocodeRows() {
         var rows = document.querySelectorAll('tr.trip-row[data-start]');
-        if (!rows.length || !('IntersectionObserver' in window)) return;
+        if (!rows.length) return;
         var byStart = {};
         trips.forEach(function(t) { byStart[t.start] = t; });
         function coordsOf(t, which) {
@@ -636,18 +634,13 @@
                 })
                 .catch(function() { cell.textContent = '—'; });
         }
-        var io = new IntersectionObserver(function(entries) {
-            entries.forEach(function(en) {
-                if (!en.isIntersecting) return;
-                io.unobserve(en.target);
-                var t = byStart[en.target.getAttribute('data-start')];
-                Array.prototype.forEach.call(
-                    en.target.querySelectorAll('.addr'),
-                    function(cell) {
-                        fill(cell, t, cell.getAttribute('data-addr'));
-                    });
-            });
-        }, { rootMargin: '200px' });
-        Array.prototype.forEach.call(rows, function(tr) { io.observe(tr); });
+        Array.prototype.forEach.call(rows, function (tr) {
+            var t = byStart[tr.getAttribute('data-start')];
+            Array.prototype.forEach.call(
+                tr.querySelectorAll('.addr'),
+                function (cell) {
+                    fill(cell, t, cell.getAttribute('data-addr'));
+                });
+        });
     })();
 })();
