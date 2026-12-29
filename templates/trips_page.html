@@ -141,12 +141,15 @@
                     </thead>
                     <tbody>
                         {% for trip in trips_data.trips | reverse %}
+                        {% set am = trip_addr_map.get(trip.start, {}) %}
                         <tr class="trip-row" data-start="{{ trip.start }}" style="cursor: pointer;"
                             title="Klick: Track dieser Fahrt in der Karte zeigen">
                             <td>{{ trip.start[:16] | replace('T', ' ') }}
-                                <div class="small text-body-secondary addr" data-addr="start">—</div></td>
+                                <div class="small text-body-secondary addr" data-addr="start"
+                                     data-geo="{{ am.get('start_geo', '') }}">{{ am.get('start') or '—' }}</div></td>
                             <td>{{ trip.end[:16] | replace('T', ' ') }}
-                                <div class="small text-body-secondary addr" data-addr="end">—</div></td>
+                                <div class="small text-body-secondary addr" data-addr="end"
+                                     data-geo="{{ am.get('end_geo', '') }}">{{ am.get('end') or '—' }}</div></td>
                             <td class="text-end">{{ trip.km }}</td>
                             <td class="text-end">{{ trip.minutes }}</td>
                             <td class="text-end">{{ trip.kwh if trip.kwh else '—' }}</td>

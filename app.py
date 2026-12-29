@@ -1051,6 +1051,31 @@ def trips_page():
     # Karten-Anbieter der Fahrt-Karte (Auftrag 29.12.), aus den GUI-Einstellungen
     ctx["map_provider"] = _gui_settings().get("map_provider", "osm")
     ctx["google_api_key"] = _gui_settings().get("google_api_key", "")
+    # Adressen aus dem Geocode-Cache serverseitig mitliefern (Auftrag
+    # 29.12.): Zeilen mit Cache-Treffer rendern die Adresse direkt im
+    # HTML — der Client fetcht nur noch Cache-Misses (ein Nominatim-
+    # Aufruf pro Koordinate, dann cached), statt bei jedem Seitenaufruf
+    # jede Zeile neu abzufragen
+    cache = _geocode_cache()
+    amap = {}
+    for t in (ctx["trips_data"].get("trips") or []):
+        pts = t.get("points") or []
+        if not pts:
+            continue
+        ent = {}
+        for which, p in (("start", pts[0]), ("end", pts[-1])):
+            try:
+                ck = "{},{}".format(round(float(p[1]), 5), round(float(p[2]), 5))
+            except (TypeError, ValueError, IndexError):
+                continue
+            addr = cache.get(ck)
+            if addr:
+                ent[which] = addr
+            else:
+                ent[which + "_geo"] = ck
+        if ent:
+            amap[t.get("start")] = ent
+    ctx["trip_addr_map"] = amap
     return render_template("trips_page.html", **ctx)
 
 
