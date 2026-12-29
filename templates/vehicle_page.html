@@ -39,6 +39,9 @@
         'cost_per_100km': 'Kosten pro 100 km', 'trend': 'Trend',
         'next_service_km': 'Service (km)', 'next_service_date': 'Service (Datum)'
     } %}
+    {# value_de: deutsche Anzeige-Werte; ignition folgt dem mbapi2020-README
+       (0 = Zündungsschloss, 1 = aus, 2 = accessory, 4 = an, 5 = start),
+       lock 0-3 ebenfalls dort; on/off bleibt fuer kompatible States #}
     {% set value_de = {
         'theft_armed': {'on': 'scharf', 'off': 'deaktiviert'},
         'windows_closed': {'on': 'zu', 'off': 'offen'},
@@ -49,11 +52,16 @@
         'deck_lid': {'on': 'offen', 'off': 'geschlossen'},
         'charge_flap': {'on': 'offen', 'off': 'geschlossen'},
         'charging_active': {'on': 'lädt', 'off': 'lädt nicht'},
-        'lock': {'locked': 'verriegelt', 'unlocked': 'offen'},
+        'lock': {'locked': 'verriegelt', 'unlocked': 'offen',
+                 '0': 'entriegelt', '1': 'innenv. verriegelt',
+                 '2': 'außenv. verriegelt', '3': 'selektiv entriegelt'},
         'inlet_lock': {'locked': 'verriegelt', 'unlocked': 'offen'},
-        'inlet_coupler': {'connected': 'verbunden', 'disconnected': 'getrennt'},
+        'inlet_coupler': {'connected': 'verbunden', 'disconnected': 'getrennt',
+                          'vehicle_not_plugged': 'nicht angeschlossen'},
         'park_brake': {'on': 'angezogen', 'off': 'gelöst'},
-        'ignition': {'on': 'ein', 'off': 'aus'},
+        'ignition': {'on': 'ein', 'off': 'aus',
+                     '0': 'Zündungsschloss', '1': 'aus', '2': 'accessory',
+                     '4': 'an', '5': 'start'},
         'wash_water': {'on': 'zu niedrig', 'off': 'gefüllt'},
         'tracker': {'home': 'zuhause'}
     } %}
@@ -61,8 +69,9 @@
     {% macro dvalue(key, state) %}
         {%- if state is string and state | length >= 19 and state[4:5] == '-' and state[10:11] == 'T' -%}
         {{- state | de_dt -}}
+        {%- elif state in ('unavailable', 'unknown', 'none') -%}nicht gesetzt
         {%- else -%}
-        {{- value_de.get(key, {}).get(state, de_state(state)) -}}
+        {{- value_de.get(key, {}).get(state | string, de_state(state)) -}}
         {%- endif -%}
     {% endmacro %}
     {# Ampel-Ton je Status (Auftrag 28.12.): gruen = ruhiger Zustand
@@ -81,6 +90,25 @@
         {%- elif key == 'tire_warning' and state == 'on' -%}warn
         {%- elif key == 'wash_water' and state == 'on' -%}warn
         {%- else -%}mute{%- endif -%}
+    {%- endmacro %}
+    {# Ampel-Leiter (Auftrag 29.12.): soc/reichweite nach Schwellenwert,
+       alles uebrige ueber tone(); Schwellen siehe auch status-legend #}
+    {% macro ampel(key, state) -%}
+        {%- if key == 'soc' -%}
+            {%- set v = state | float -%}
+            {%- if v <= 10 -%}bad{%- elif v <= 50 -%}warn{%- elif v <= 80 -%}ok{%- else -%}warn{%- endif -%}
+        {%- elif key in ('range', 'range_max_soc') -%}
+            {%- set v = state | float -%}
+            {%- if v <= 50 -%}bad{%- elif v <= 100 -%}warn{%- else -%}ok{%- endif -%}
+        {%- else -%}
+            {{- tone(key, state) -}}
+        {%- endif -%}
+    {%- endmacro %}
+    {# Tooltips mit den Schwellen (Auftrag 29.12.) #}
+    {% macro tip(key) -%}
+        {%- if key == 'soc' -%}SoC-Ampel: ≤10 % rot (jetzt laden) · 11–50 % orange · 51–80 % grün · >80 % orange (Battery-Schonung)
+        {%- elif key in ('range', 'range_max_soc') -%}Reichweiten-Ampel: ≤50 km rot · ≤100 km orange · >100 km grün
+        {%- endif -%}
     {%- endmacro %}
 
     {% set st = vehicle_status.status if vehicle_status and vehicle_status.status else {} %}
@@ -200,6 +228,46 @@
         dev-Branch aktualisieren (Stand 28.12.2026, Commit 3696775 oder
         neuer) — die Punkte erscheinen danach automatisch.
     </div>
+    {% endif %}
+
+    {# Laedt-Flag global (Jinja-{% set %} in {% if %}-Bloecken bleibt
+       lokal; die rechte Spalte brauchte es fuer Auto-Open) #}
+    {% set chg_on_flag = (st.get('charging_active') and st.get('charging_active').state == 'on') if st else false %}
+    {# Status-Chips + Handlungsempfehlung (Auftrag 29.12. Ampel): immer
+       sichtbar, unabhaengig von den einklappbaren Sektionen darunter #}
+    {% if st %}
+    {% set soc_v = st.get('soc').state if st.get('soc') else none %}
+    {% set range_v = (st.get('range') or st.get('range_electric') or {}).state %}
+    {% set chg_on = st.get('charging_active') and st.get('charging_active').state == 'on' %}
+    {% set soc_t = ampel('soc', soc_v) if soc_v is not none else 'mute' %}
+    {% set range_t = ampel('range', range_v) if range_v is not none else 'mute' %}
+    <div class="status-chips mb-3">
+        {% if soc_v is not none %}
+        <span class="badge rounded-pill py-2 px-3 {{ 'text-bg-danger' if soc_t == 'bad' else ('text-bg-warning' if soc_t == 'warn' else ('text-bg-success' if soc_t == 'ok' else 'text-bg-secondary')) }}"
+              title="SoC-Ampel: ≤10 % rot · 11–50 % orange · 51–80 % grün · >80 % orange (Schonung)">
+            <i class="bi bi-battery-{{ 'low' if soc_v | float <= 10 else ('medium' if soc_v | float <= 50 else 'full') }} me-1"></i>Batterie {{ soc_v }} %
+        </span>
+        {% endif %}
+        {% if range_v is not none %}
+        <span class="badge rounded-pill py-2 px-3 {{ 'text-bg-danger' if range_t == 'bad' else ('text-bg-warning' if range_t == 'warn' else ('text-bg-success' if range_t == 'ok' else 'text-bg-secondary')) }}"
+              title="Reichweiten-Ampel: ≤50 km rot · ≤100 km orange · >100 km grün">
+            <i class="bi bi-signpost-split me-1"></i>Reichweite {{ range_v }} km
+        </span>
+        {% endif %}
+        <span class="badge rounded-pill py-2 px-3 {{ 'text-bg-info' if chg_on else 'text-bg-secondary' }}"
+              title="{{ 'Ladevorgang aktiv' if chg_on else 'Kein Ladevorgang aktiv' }}">
+            <i class="bi bi-plug-{{ 'fill' if chg_on else 'slash' }} me-1"></i>{{ 'lädt' if chg_on else 'lädt nicht' }}{% if chg_on and st.get('charging_power') %} · {{ st.get('charging_power').state }} kW{% endif %}
+        </span>
+    </div>
+    {% if soc_v is not none and soc_v | float <= 10 %}
+    <div class="alert alert-danger py-2 px-3 small mb-3">
+        <i class="bi bi-battery-low me-2"></i><b>Jetzt laden:</b> SoC {{ soc_v }} % — unter 10 % ist die Batterie kritisch.
+    </div>
+    {% elif range_v is not none and range_v | float <= 50 %}
+    <div class="alert alert-warning py-2 px-3 small mb-3">
+        <i class="bi bi-signpost me-2"></i><b>Reichweite kritisch:</b> {{ range_v }} km — bitte laden planen.
+    </div>
+    {% endif %}
     {% endif %}
 
     <div class="card mb-4">
@@ -378,10 +446,13 @@
                        Laden ohne soc (das Widget zeigt ihn oben) + Sicherheit
                        & Zugang; Bordtechnik/Weitere stehen links unter der
                        Buehne #}
+                    {# charging_status entfaellt: Rohcode ohne offizielle
+                       Doku (Auftrag 29.12.); Ladeaktivitaet/Leistung/
+                       Anschluss sagen dasselbe aussagekraeftiger #}
                     {% set groups = [
                         ('bi-battery', 'Batterie & Laden',
                          ['range', 'range_max_soc', 'target_soc', 'charging_active',
-                          'charging_status', 'charging_power', 'charging_power_limit',
+                          'charging_power', 'charging_power_limit',
                           'inlet_coupler', 'inlet_lock']),
                         ('bi-shield-lock', 'Sicherheit & Zugang',
                          ['lock', 'theft_armed', 'windows_closed', 'tracker', 'ignition', 'park_brake'])
@@ -389,20 +460,40 @@
                     {% for icon, title, keys in groups %}
                         {% set present = keys | select('in', st) | list %}
                         {% if present %}
-                        <div class="cat-h"><i class="bi {{ icon }}"></i>{{ title }}</div>
-                        <div class="status-list mb-3">
-                            {% for key in present %}
-                            <div class="status-row">
-                                <span class="sr-label">{{ dlabel(key) }}</span>
-                                <span class="sr-value">{{ dvalue(key, st[key].state) }}
-                                    {%- if st[key].unit %} <span class="text-body-secondary small">{{ st[key].unit }}</span>{% endif %}
-                                    <span class="state-dot {{ tone(key, st[key].state) }}"></span>
-                                </span>
+                        {# Worst-Ton der Sektion: roter/orange Inhalt oeffnet
+                           automatisch (Auftrag 29.12.), Summary traegt den Ton #}
+                        {% set worst = namespace(t='ok') %}
+                        {% for key in present %}
+                            {% set t = ampel(key, st[key].state) %}
+                            {% if t == 'bad' %}{% set worst.t = 'bad' %}
+                            {% elif t == 'warn' and worst.t == 'ok' %}{% set worst.t = 'warn' %}{% endif %}
+                        {% endfor %}
+                        {% set auto = worst.t != 'ok' or chg_on_flag %}
+                        <details class="status-details status-{{ worst.t }} mb-3" {% if auto %}open{% endif %}>
+                            <summary>
+                                <i class="bi {{ icon }}"></i>{{ title }}
+                                <span class="state-dot {{ worst.t }}"></span>
+                                <span class="ms-auto small text-body-secondary">{{ present | length }}</span>
+                            </summary>
+                            <div class="status-list">
+                                {% for key in present %}
+                                <div class="status-row" {% if tip(key) %}title="{{ tip(key) }}"{% endif %}>
+                                    <span class="sr-label">{{ dlabel(key) }}</span>
+                                    <span class="sr-value">{{ dvalue(key, st[key].state) }}
+                                        {%- if st[key].unit %} <span class="text-body-secondary small">{{ st[key].unit }}</span>{% endif %}
+                                        <span class="state-dot {{ ampel(key, st[key].state) }}"></span>
+                                    </span>
+                                </div>
+                                {% endfor %}
                             </div>
-                            {% endfor %}
-                        </div>
+                        </details>
                         {% endif %}
                     {% endfor %}
+                    <div class="small text-body-secondary status-legend">
+                        Ampel: SoC ≤10 % rot · 11–50 % orange · 51–80 % grün · &gt;80 % orange
+                        (Schonung) · Reichweite ≤50 km rot · ≤100 km orange · &gt;100 km grün.
+                        Sektionen mit Rot/Orange- oder Lade-Inhalt stehen offen.
+                    </div>
                     {% else %}
                         {% if vehicle_stale %}
                         <div class="alert alert-warning">

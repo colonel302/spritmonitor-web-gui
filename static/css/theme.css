@@ -387,6 +387,27 @@
 [data-bs-theme="dark"] .chip-info    { color: #7dd3fc; }
 [data-bs-theme="dark"] .chip-warning { color: #fdba74; }
 [data-bs-theme="dark"] .chip-teal    { color: #6ee7b7; }
+.chip-bad { background: rgba(239, 68, 68, .16);  color: #b91c1c; }
+[data-bs-theme="dark"] .chip-bad { color: #fca5a5; }
+
+/* Status-Chips + einklappbare Sektionen (Auftrag 29.12. Ampel): Summary
+   traegt den Worst-Ton der Sektion als Tint; Details mit rot/orange
+   Inhalt oeffnen automatisch (open-Attribut im Template) */
+.status-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.status-details > summary {
+  list-style: none; cursor: pointer;
+  display: flex; align-items: center; gap: .5rem;
+  padding: .35rem .6rem; border-radius: .5rem; margin-bottom: .35rem;
+  font-size: .78rem; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.status-details > summary::-webkit-details-marker { display: none; }
+.status-details > summary::before { content: '\25B8'; font-size: .8em; opacity: .7; }
+.status-details[open] > summary::before { content: '\25BE'; }
+.status-details.status-ok > summary { background: rgba(16, 185, 129, .10); }
+.status-details.status-warn > summary { background: rgba(249, 115, 22, .12); }
+.status-details.status-bad > summary { background: rgba(239, 68, 68, .14); }
+.status-legend { line-height: 1.6; }
 
 /* Anbieter-Original-Logos (self-hosted) */
 .station-logo {
@@ -536,11 +557,16 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 /* Hover-Bloom (Auftrag 29.12.): Balken, Kalender-Zellen, Wochentags-
    Balken und Dots leuchten bei Mouseover hell wie die Karten/Chips der
    Startseite; --glow trägt app-trips.js pro Balken in seiner Farbe */
-.vp-bar { cursor: pointer; }
-[data-ui-theme="neon"] .vp-bar:hover,
-[data-ui-theme="neon"] .vp-bar:focus-visible {
-  filter: drop-shadow(0 0 12px var(--glow, rgba(34, 211, 238, .9)))
-          brightness(1.18);
+/* Bloom-Base + Hover-Helllicht fuer die Verbrauch-Balken: die Basis sitzt
+   im CSS (nicht inline), damit die :hover-Regel nicht vom Inline-Style
+   ueberstimmt wird; --glow traegt app-trips.js pro Balken in seiner Farbe */
+.vp-bar {
+  cursor: pointer;
+  filter: drop-shadow(0 0 6px var(--glow, transparent));
+}
+.vp-bar:hover,
+.vp-bar:focus-visible {
+  filter: drop-shadow(0 0 12px var(--glow, transparent)) brightness(1.18);
 }
 [data-ui-theme="neon"] .cal-chart rect:hover {
   filter: drop-shadow(0 0 9px rgba(34, 211, 238, .85)) brightness(1.3);
@@ -560,6 +586,7 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 [data-ui-theme="neon"] .kpi-chip.chip-success { box-shadow: 0 0 8px rgba(16, 185, 129, .80), 0 0 20px rgba(16, 185, 129, .50); }
 [data-ui-theme="neon"] .kpi-chip.chip-info { box-shadow: 0 0 8px rgba(14, 165, 233, .80), 0 0 20px rgba(14, 165, 233, .50); }
 [data-ui-theme="neon"] .kpi-chip.chip-warning { box-shadow: 0 0 8px rgba(249, 115, 22, .80), 0 0 20px rgba(249, 115, 22, .50); }
+[data-ui-theme="neon"] .kpi-chip.chip-bad { box-shadow: 0 0 8px rgba(239, 68, 68, .80), 0 0 20px rgba(239, 68, 68, .50); }
 [data-ui-theme="neon"] .kpi-chip.chip-teal { box-shadow: 0 0 8px rgba(16, 185, 129, .80), 0 0 20px rgba(16, 185, 129, .50); }
 
 /* Neon-Box-Effekt (Ref: CodePen qEaXVPo) fuer die Lade-Session-Cards:
@@ -812,8 +839,8 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
    enger — width:100%+height:auto hatte das viewBox-SVG nach Aspect-Ratio
    gestreckt (Kalender bei wenigen Wochen RIESIG, Auftrag 29.12.) */
 .vp-chart svg, .cal-chart svg { max-width: 100%; height: auto; display: block; }
-.vp-bar { cursor: pointer; }
-.vp-bar:hover { opacity: .85; }
+/* (Hover-Dunkelung opacity .85 entfernt — Auftrag 29.12.: die Bloom-
+   Regeln oben steuern Glow/Helligkeit beim Mouseover) */
 .vp-swatch {
   display: inline-block; width: .8em; height: .8em; border-radius: .2em;
   margin-right: .4em; vertical-align: -1px;
@@ -877,6 +904,8 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 .state-dot.info { background: #0ea5e9; }
 .state-dot.warn { background: #f97316; }
 .state-dot.mute { background: #94a3b8; }
+/* Rot fuer Ampel-Schwellen (Auftrag 29.12.): SoC <=10 %, Reichweite <=50 */
+.state-dot.bad { background: #ef4444; }
 
 /* Chip-Leiste unter der Fahrzeugbuehne: Live-Werte (Reifen, Klappen)
    als kompakte Chips statt verdeckender Overlay-Kaesten */
