@@ -106,7 +106,8 @@ def security_headers(resp):
         # Maps-JS-Kacheln laufen auch ueber ggpht/googleusercontent
         "https://*.gstatic.com https://*.ggpht.com "
         "https://*.googleusercontent.com; "
-        "style-src 'self' 'unsafe-inline'; "
+        # Maps-JS zieht Google-Fonts-Stylesheets von fonts.googleapis.com
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         # Maps JavaScript API (Auftrag 29.12., Google-Route mit eigenem Key):
         "script-src 'self' https://maps.googleapis.com https://*.gstatic.com; "
         "font-src 'self' data: https://*.gstatic.com; "
