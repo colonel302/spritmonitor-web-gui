@@ -323,11 +323,11 @@ document.querySelectorAll('img.vehicle-img').forEach(function (img) {
     else img.addEventListener('load', apply, { once: true });
 });
 
-// Foto-Spalte passt sich an die Header-Inhaltshoehe (Auftrag 29.12.):
-// Spaltenbreite = Zeilenhoehe (Mittel-Spalte) x natives AspectRatio,
-// damit die Foto-Oberkante auf der Titel-Oberkante und die
-// Unterkante auf der Micro-Zeilen-Unterkante liegt. height:100% allein
-// lost den Flex-Chicken-Egg nicht (Prozent gegen gestreachte Hoehe).
+// Foto-Spalte (Auftrag 29.12.): feste Breite (theme.css, 420px — eine
+// JS-Breite koppelte Hoehe und Textumbruch in eine Oszillation), JS setzt
+// Hoehe = Oberkante Titel bis Unterkante Micro-Zeile plus Top-Offset; die
+// Plate-Spalte wird im Titel-Zeilenkasten zentriert, damit Kennzeichen
+// und Titeltext auf derselben visuellen Zeile stehen.
 (function () {
     const col = document.querySelector('.vehicle-image-column');
     const img = col && col.querySelector('.vehicle-img');
@@ -336,8 +336,12 @@ document.querySelectorAll('img.vehicle-img').forEach(function (img) {
     const row = col && col.closest('.d-flex');
     if (!col || !img || !center || !title || !row) return;
     function fit() {
+        const pcol0 = document.querySelector('.vehicle-plate-column');
+        const plate0 = pcol0 && (pcol0.querySelector('.smplate-img')
+            || pcol0.querySelector('.smplate'));
         if (window.innerWidth < 576) {
             col.style.width = ''; col.style.marginTop = ''; img.style.height = '';
+            if (pcol0) pcol0.style.marginTop = '';
             return;
         }
         // Exakte Kanten (Auftrag 29.12. Nachstieg): Oberkante = Oberkante
@@ -353,6 +357,13 @@ document.querySelectorAll('img.vehicle-img').forEach(function (img) {
         if (h > 0) {
             col.style.marginTop = Math.round(tr.top - rr.top) + 'px';
             img.style.height = h + 'px';
+        }
+        // Plate auf dieselbe visuelle Zeile wie der Titeltext (Auftrag
+        // 29.12. Nachstieg): im Zeilenkasten der Titelzeile zentrieren —
+        // allein obenbuendig wirkt die kurze Platte hoeher als die Schrift
+        if (pcol0 && plate0 && tr.height > 0) {
+            pcol0.style.marginTop =
+                Math.round((tr.height - plate0.offsetHeight) / 2) + 'px';
         }
     }
     if (img.complete && img.naturalWidth > 0) fit();
