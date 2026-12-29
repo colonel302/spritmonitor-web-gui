@@ -342,37 +342,39 @@
         trips.forEach(function(t, i) { if (t.points) idxs.push(i); });
         if (idxs.length) {
             mapCard.style.display = '';
+            var mapEl = document.getElementById('trip-map');
+            var provider = mapEl.dataset.provider || 'osm';
+            var gkey = mapEl.dataset.gkey || '';
+            var mapHint = document.getElementById('map-hint');
+            if (provider === 'google' && !gkey) {
+                // Ohne Key geht Google rechtlich nicht -> OSM + Hinweis
+                provider = 'osm';
+                if (mapHint) mapHint.innerHTML =
+                    'Google gewaehlt, aber kein API-Key hinterlegt — es laeuft '
+                    + 'OpenStreetMap. Key unter Einstellungen &rarr; Fahrt-Karte.';
+            }
             var map = null, layer = null;
-            function draw(i) {
-                var t = trips[i];
-                if (!t || !t.points) {
-                    if (mapNoGps) mapNoGps.style.display = 'block';
-                    return;
-                }
-                if (mapNoGps) mapNoGps.style.display = 'none';
-                var ll = t.points.map(function(p) { return [p[1], p[2]]; });
+            var gmap = null, gpoly = null, gmarks = [];
+            function ensureGoogleMaps() {
+                return new Promise(function(resolve, reject) {
+                    if (window.google && window.google.maps) { resolve(); return; }
+                    window.__ovGMapsReady = function() { resolve(); };
+                    var s = document.createElement('script');
+                    s.src = 'https://maps.googleapis.com/maps/api/js?key='
+                        + encodeURIComponent(gkey)
+                        + '&callback=__ovGMapsReady&loading=async';
+                    s.onerror = function() { reject(new Error('maps-script')); };
+                    document.head.appendChild(s);
+                });
+            }
+            function drawLeaflet(ll) {
                 if (!map) {
                     map = L.map('trip-map', { scrollWheelZoom: false });
-                    // Anbieter-Wahl (Auftrag 29.12.): Einstellungen -> Fahrt-Karte.
-                    // Google-Kacheln ohne API-Key sind ein ToS-Grauzone (siehe
-                    // Hinweis in den Einstellungen); Default bleibt OSM.
-                    var provider =
-                        (document.getElementById('trip-map').dataset.provider) || 'osm';
-                    if (provider === 'google') {
-                        L.tileLayer(
-                            'https://mt{s}.google.com/vt/lyrs=m&hl=de&x={x}&y={y}&z={z}', {
-                                maxZoom: 19,
-                                subdomains: '0123',
-                                attribution: '&copy; <a href="https://maps.google.com/'
-                                    + 'intl/de/help/terms_maps.html" rel="noopener">Google</a>'
-                            }).addTo(map);
-                    } else {
-                        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                            maxZoom: 18,
-                            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" '
-                                + 'rel="noopener">OpenStreetMap</a>-Mitwirkende'
-                        }).addTo(map);
-                    }
+                    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 18,
+                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" '
+                            + 'rel="noopener">OpenStreetMap</a>-Mitwirkende'
+                    }).addTo(map);
                 }
                 if (layer) map.removeLayer(layer);
                 layer = L.layerGroup([
@@ -383,6 +385,65 @@
                         fillColor: '#ef4444', fillOpacity: 1 })
                 ]).addTo(map);
                 map.fitBounds(L.latLngBounds(ll), { padding: [24, 24] });
+            }
+            // Google ueber die Maps JavaScript API (rechtlich sauber, Key
+            // aus den Einstellungen; Auftrag 29.12.)
+            function drawGoogle(ll) {
+                ensureGoogleMaps().then(function() {
+                    var path = ll.map(function(p) {
+                        return { lat: p[0], lng: p[1] };
+                    });
+                    if (!gmap) {
+                        gmap = new google.maps.Map(mapEl, {
+                            mapTypeControl: false, streetViewControl: false,
+                            fullscreenControl: false, gestureHandling: 'none',
+                            scrollwheel: false
+                        });
+                    }
+                    if (gpoly) gpoly.setMap(null);
+                    gmarks.forEach(function(m) { m.setMap(null); });
+                    gmarks = [];
+                    gpoly = new google.maps.Polyline({
+                        path: path, strokeColor: '#0ea5e9', strokeWeight: 4,
+                        strokeOpacity: 0.85, map: gmap
+                    });
+                    function marker(pos, color) {
+                        // google.maps.Marker ist deprecated, funktioniert aber
+                        // ohne Cloud-mapId; AdvancedMarkerElement verlangt eine
+                        // Map-ID — bewusst nicht mitgefuehrt (29.12.), da
+                        // zusaetzlicher Konfig-Schritt; Marker bekommt
+                        // Bugfixes weiter.
+                        return new google.maps.Marker({
+                            position: pos, map: gmap,
+                            icon: {
+                                path: google.maps.SymbolPath.CIRCLE, scale: 7,
+                                fillColor: color, fillOpacity: 1,
+                                strokeColor: color, strokeWeight: 1
+                            }
+                        });
+                    }
+                    gmarks.push(marker(path[0], '#10b981'));
+                    gmarks.push(marker(path[path.length - 1], '#ef4444'));
+                    var b = new google.maps.LatLngBounds();
+                    path.forEach(function(p) { b.extend(p); });
+                    gmap.fitBounds(b);
+                }).catch(function() {
+                    if (mapHint) mapHint.innerHTML =
+                        'Google Maps nicht ladbar (Key?) — OpenStreetMap als Ersatz.';
+                    provider = 'osm';
+                    drawLeaflet(ll);
+                });
+            }
+            function draw(i) {
+                var t = trips[i];
+                if (!t || !t.points) {
+                    if (mapNoGps) mapNoGps.style.display = 'block';
+                    return;
+                }
+                if (mapNoGps) mapNoGps.style.display = 'none';
+                var ll = t.points.map(function(p) { return [p[1], p[2]]; });
+                if (provider === 'google') drawGoogle(ll);
+                else drawLeaflet(ll);
             }
             var optsHtml = '<option value="">— ohne Track —</option>';
             idxs.slice().reverse().forEach(function(i) {

@@ -102,10 +102,13 @@ def security_headers(resp):
     resp.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
         "img-src 'self' data: https://www.spritmonitor.de "
-        "https://tile.openstreetmap.org https://mt0.google.com "
-        "https://mt1.google.com https://mt2.google.com https://mt3.google.com; "
-        "style-src 'self' 'unsafe-inline'; script-src 'self'; "
-        "font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
+        "https://tile.openstreetmap.org https://*.google.com https://*.gstatic.com; "
+        "style-src 'self' 'unsafe-inline'; "
+        # Maps JavaScript API (Auftrag 29.12., Google-Route mit eigenem Key):
+        "script-src 'self' https://maps.googleapis.com https://*.gstatic.com; "
+        "font-src 'self' data: https://*.gstatic.com; "
+        "connect-src 'self' https://maps.googleapis.com https://*.google.com; "
+        "frame-ancestors 'none'"
     )
     return resp
 
@@ -1038,6 +1041,7 @@ def trips_page():
     ctx["trips_stale"] = "404" in str(trips.get("error", ""))
     # Karten-Anbieter der Fahrt-Karte (Auftrag 29.12.), aus den GUI-Einstellungen
     ctx["map_provider"] = _gui_settings().get("map_provider", "osm")
+    ctx["google_api_key"] = _gui_settings().get("google_api_key", "")
     return render_template("trips_page.html", **ctx)
 
 
@@ -1738,7 +1742,8 @@ def settings_page():
         if _vehicle_photo_paths()[1] else None,
         custom_photo_profile_url=url_for("vehicle_photo_profile")
         if _vehicle_photo_path() else None,
-        map_provider=_gui_settings().get("map_provider", "osm"))
+        map_provider=_gui_settings().get("map_provider", "osm"),
+        google_api_key=_gui_settings().get("google_api_key", ""))
 
 
 @app.route("/settings/map", methods=["POST"])
@@ -1748,8 +1753,10 @@ def settings_map():
     provider = request.form.get("map_provider", "osm")
     if provider not in MAP_PROVIDERS:
         provider = "osm"
+    key = (request.form.get("google_api_key") or "").strip()[:256]
     settings = _gui_settings()
     settings["map_provider"] = provider
+    settings["google_api_key"] = key
     _save_gui_settings(settings)
     flash(f"Karten-Anbieter auf {provider} gesetzt.", "success")
     return redirect(url_for("settings_page") + "#karte")

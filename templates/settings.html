@@ -81,12 +81,15 @@
             <div class="card-body">
                 <h1 class="h5 mb-3"><i class="bi bi-map me-1"></i>Fahrt-Karte</h1>
                 <p class="small text-body-secondary">
-                    Kachel-Quelle der Fahrt-Karte auf /trips: OpenStreetMap
-                    (Standard, frei nutzbar) oder Google Maps. Hinweis zu
-                    Google: die Kacheln ohne Google-API-Key direkt in Leaflet
-                    zu laden, umgeht den Google-Services-Vertrag — fuer die
-                    private Nutzung nach eigenem Ermessen; die rechtlich
-                    saubere Variante waere die Maps-JavaScript-API mit eigenem Key.
+                    Karten-Quelle der Fahrt-Karte auf /trips: OpenStreetMap
+                    (Standard) oder Google Maps ueber die Maps JavaScript API —
+                    die rechtlich saubere Route mit eigenem API-Key (die rohen
+                    Google-Kacheln ohne Key waren eine ToS-Grauzone und wurden
+                    entfernt). Key in der Google Cloud Console erstellen:
+                    Projekt anlegen, „Maps JavaScript API“ aktivieren,
+                    Credentials -> API Key. Billing-Konto ist noetig, private
+                    Nutzung faellt ueblicherweise ins monatliche Freikontingent.
+                    Ohne Key laeuft OpenStreetMap.
                 </p>
                 <form method="post" action="{{ url_for('settings_map') }}">
                     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -99,6 +102,15 @@
                             <option value="google"
                                     {% if map_provider == 'google' %}selected{% endif %}>Google Maps</option>
                         </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small" for="google_api_key">Google-API-Key</label>
+                        <input type="text" id="google_api_key" name="google_api_key"
+                               class="form-control form-control-sm" autocomplete="off"
+                               placeholder="AIza..." value="{{ google_api_key }}">
+                        <div class="form-text">Wird in die Seite eingebettet
+                        (client-seitiger Key) — in der Cloud Console per
+                        HTTP-Referrer einschraenken.</div>
                     </div>
                     <button class="btn btn-sm btn-primary">
                         <i class="bi bi-check2 me-1"></i>Übernehmen
