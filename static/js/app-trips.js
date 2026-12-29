@@ -186,15 +186,19 @@
             var h = innerH * ((t.kwh100 || 0) / ymax);
             // ohne Verbrauchsdaten: neutraler Balken statt "gruen = sparsam"
             var hasV = t.kwh100 !== null && t.kwh100 !== undefined;
+            var fill = hasV
+                ? ((t.kwh100 > avg)
+                    ? cssVar('--vp-high', '#b45309')
+                    : cssVar('--vp-low', '#0e7490'))
+                : cssVar('--chart-text', '#8494a7');
             var r = svgEl('rect', {
                 x: x, y: padT + innerH - h, width: widths[i], height: Math.max(h, 1),
-                rx: 2,
-                fill: hasV
-                    ? ((t.kwh100 > avg)
-                        ? cssVar('--vp-high', '#b45309')
-                        : cssVar('--vp-low', '#0e7490'))
-                    : cssVar('--chart-text', '#8494a7'),
+                rx: 2, fill: fill,
                 opacity: hasV ? 1 : 0.45,
+                // Neon-Bloom in der Balkenfarbe (Auftrag 29.12.)
+                style: hasV
+                    ? ('filter: drop-shadow(0 0 6px ' + alpha(fill, 0.55) + ')')
+                    : '',
                 'class': 'vp-bar', 'data-i': off + i, tabindex: 0, role: 'button',
                 'aria-label': dmy(t.start) + ': ' + fmt(t.kwh100, 1) + ' kWh/100 km'
             }, svg);
@@ -500,7 +504,12 @@
                             + ' height: 14px; border-radius: 50%;'
                             + ' background: ' + this.color + ';'
                             + ' border: 1px solid ' + this.color + ';'
-                            + ' margin: -7px 0 0 -7px; pointer-events: none;';
+                            + ' margin: -7px 0 0 -7px; pointer-events: none;'
+                            // Neon-Bloom der Marker (Auftrag 29.12.)
+                            + (document.documentElement
+                                .getAttribute('data-ui-theme') === 'neon'
+                                ? ' box-shadow: 0 0 10px ' + this.color + ';'
+                                : '');
                         this.div = div;
                         var panes = this.getPanes();
                         if (panes && panes.markerLayer) {

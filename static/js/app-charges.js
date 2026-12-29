@@ -1,4 +1,24 @@
 // app-charges.js — Ladekurven-Seite: Power + SOC je Session (dev-Alpha, 28.12.)
+
+// Neon-Glow fuer Linien/Punkte (Auftrag 29.12.): Canvas-Schatten nur im
+// Neon-Theme; light/dark bleiben unaffected. Auf Dateitop-Level, damit
+// beide IIFEs (Session-Kurve und Band-Chart) denselben Plugin-Objekt
+// nutzen.
+const neonGlow = {
+    id: 'neonGlow',
+    beforeDatasetsDraw: function(chart) {
+        if (document.documentElement.getAttribute('data-ui-theme') !== 'neon') {
+            return;
+        }
+        chart.ctx.save();
+        chart.ctx.shadowBlur = 10;
+        chart.ctx.shadowColor = 'rgba(34, 211, 238, .75)';
+    },
+    afterDatasetsDraw: function(chart) {
+        chart.ctx.restore();
+    }
+};
+
 (function() {
     'use strict';
 
@@ -10,6 +30,7 @@
         var v = getComputedStyle(document.documentElement).getPropertyValue(name);
         return (v || '').trim() || fallback;
     }
+
     const loading = document.getElementById('curveLoading');
     const errorDiv = document.getElementById('curveError');
     if (!select || !canvas) return;
@@ -158,6 +179,7 @@
             chart = new Chart(ctx, {
                 type: 'line',
                 data: { labels, datasets },
+                plugins: [neonGlow],
                 options: {
                     responsive: true,
                     maintainAspectRatio: true,
@@ -344,6 +366,7 @@
                   borderWidth: 1, pointRadius: 0, tension: 0.3, fill: false, yAxisID: 'y' }
             ]
         },
+        plugins: [neonGlow],
         options: {
             responsive: true,
             maintainAspectRatio: false,

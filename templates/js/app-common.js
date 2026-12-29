@@ -309,6 +309,20 @@ document.querySelectorAll('img[data-fallback]').forEach(function (img) {
     }, { once: true });
 });
 
+// Upscale-Schutz fuer das Fahrzeugfoto (Auftrag 29.12.): das Bild wird
+// nie groesser als seine native Groesse gerendert — Hochskalierung wirkt
+// crispy/unscharf; eine kleine Quelle soll lieber nativ zeigen als
+// verzerrt gross.
+document.querySelectorAll('img.vehicle-img').forEach(function (img) {
+    function apply() {
+        if (img.naturalWidth > 0) {
+            img.style.maxWidth = img.naturalWidth + 'px';
+        }
+    }
+    if (img.complete && img.naturalWidth > 0) apply();
+    else img.addEventListener('load', apply, { once: true });
+});
+
 
 // Event-Verdrahtung der Filter/Buttons (CSP-Haertung, ersetzt Inline-Handler)
 (function () {

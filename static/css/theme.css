@@ -503,6 +503,16 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
   box-shadow: 0 0 10px rgba(34, 211, 238, .20),
               inset 0 0 10px rgba(34, 211, 238, .06);
 }
+/* Neon-Bloom fuer die Diagramm-Elemente auf den neuen Seiten
+   (Auftrag 29.12.): Kalender-Zellen, Wochentags-Balken; die Verbrauch-
+   Balken und die Chart.js-Linien tragen ihren Glow per Inline-Style bzw.
+   Canvas-Plugin in app-trips.js / app-charges.js */
+[data-ui-theme="neon"] .cal-chart rect {
+  filter: drop-shadow(0 0 5px rgba(34, 211, 238, .35));
+}
+[data-ui-theme="neon"] .cal-bar {
+  box-shadow: 0 0 6px var(--vp-low, #0e7490);
+}
 
 /* --- Neon-Box-Effekt (Ref: CodePen qEaXVPo, Barmajli: box-shadow 8/20)
    NUR fuer die KPI-Symbole, nur Neon-Theme; kein Flicker --- */
