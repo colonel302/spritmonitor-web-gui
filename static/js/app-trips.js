@@ -407,20 +407,58 @@
                         path: path, strokeColor: '#0ea5e9', strokeWeight: 4,
                         strokeOpacity: 0.85, map: gmap
                     });
+                    // Marker als eigener Overlay (google.maps.OverlayView):
+                    // keine Deprecation-Warnung wie google.maps.Marker und
+                    // keine Cloud-Map-ID wie AdvancedMarkerElement (die vom
+                    // Demo-Key nicht available ist) — Auftrag 29.12. Fallback
+                    // auf Marker, falls der Overlay wirft.
+                    function OverlayMarker(pos, color) {
+                        this.pos = pos;
+                        this.color = color;
+                        this.setMap(gmap);
+                    }
+                    OverlayMarker.prototype = new google.maps.OverlayView();
+                    OverlayMarker.prototype.onAdd = function() {
+                        var div = document.createElement('div');
+                        div.style.cssText = 'position: absolute; width: 14px;'
+                            + ' height: 14px; border-radius: 50%;'
+                            + ' background: ' + this.color + ';'
+                            + ' border: 1px solid ' + this.color + ';'
+                            + ' margin: -7px 0 0 -7px; pointer-events: none;';
+                        this.div = div;
+                        var panes = this.getPanes();
+                        if (panes && panes.markerLayer) {
+                            panes.markerLayer.appendChild(div);
+                        }
+                    };
+                    OverlayMarker.prototype.draw = function() {
+                        if (!this.div || !this.getProjection()) return;
+                        var p = this.getProjection()
+                            .fromLatLngToDivPixel(this.pos);
+                        if (!p) return;
+                        this.div.style.left = p.x + 'px';
+                        this.div.style.top = p.y + 'px';
+                    };
+                    OverlayMarker.prototype.onRemove = function() {
+                        if (this.div && this.div.parentNode) {
+                            this.div.parentNode.removeChild(this.div);
+                        }
+                        this.div = null;
+                    };
                     function marker(pos, color) {
-                        // google.maps.Marker ist deprecated, funktioniert aber
-                        // ohne Cloud-mapId; AdvancedMarkerElement verlangt eine
-                        // Map-ID — bewusst nicht mitgefuehrt (29.12.), da
-                        // zusaetzlicher Konfig-Schritt; Marker bekommt
-                        // Bugfixes weiter.
-                        return new google.maps.Marker({
-                            position: pos, map: gmap,
-                            icon: {
-                                path: google.maps.SymbolPath.CIRCLE, scale: 7,
-                                fillColor: color, fillOpacity: 1,
-                                strokeColor: color, strokeWeight: 1
-                            }
-                        });
+                        try {
+                            return new OverlayMarker(pos, color);
+                        } catch (err) {
+                            return new google.maps.Marker({
+                                position: pos, map: gmap,
+                                icon: {
+                                    path: google.maps.SymbolPath.CIRCLE,
+                                    scale: 7, fillColor: color,
+                                    fillOpacity: 1, strokeColor: color,
+                                    strokeWeight: 1
+                                }
+                            });
+                        }
                     }
                     gmarks.push(marker(path[0], '#10b981'));
                     gmarks.push(marker(path[path.length - 1], '#ef4444'));
