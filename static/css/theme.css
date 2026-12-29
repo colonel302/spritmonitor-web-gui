@@ -730,14 +730,17 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 .car-overlay .ov-pill text.pl { font-size: 13px; fill: #8494a7; }
 
 /* Fahrten: Verbrauch-pro-Fahrt-Chart + Fahrkalender (Auftrag 28.12.) */
-.vp-chart svg, .cal-chart svg { width: 100%; height: auto; display: block; }
+/* natuerliche Groesse aus width/height-Attributen, nur verkleinern wenn
+   enger — width:100%+height:auto hatte das viewBox-SVG nach Aspect-Ratio
+   gestreckt (Kalender bei wenigen Wochen RIESIG, Auftrag 29.12.) */
+.vp-chart svg, .cal-chart svg { max-width: 100%; height: auto; display: block; }
 .vp-bar { cursor: pointer; }
 .vp-bar:hover { opacity: .85; }
 .vp-swatch {
   display: inline-block; width: .8em; height: .8em; border-radius: .2em;
   margin-right: .4em; vertical-align: -1px;
 }
-.cal-bar { height: .7rem; border-radius: .35rem; background: #2b7f96; }
+.cal-bar { height: .7rem; border-radius: .35rem; background: var(--vp-low, #0e7490); }
 
 /* --- Chart-Theme-Variablen (Auftrag 28.12., Design-Durchsage):
    JS (app-vehicle/app-trips/app-charges) liest diese Werte per
@@ -751,6 +754,12 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
   --chart-tip-border: rgba(99, 102, 241, 0.35);
   --chart-tip-title: #0f172a;
   --chart-tip-body: #334155;
+  /* Fahrten-Palette im Startseite-Konzept (Auftrag 29.12.):
+     ueber Schnitt = Amber, unter Schnitt = Cyan/Teal; Kalender aus
+     einer Basisfarbe mit Alpha-Rampe */
+  --vp-high: #b45309;
+  --vp-low: #0e7490;
+  --cal-base: #0284c7;
 }
 [data-bs-theme="dark"] {
   --chart-grid: rgba(148, 163, 184, 0.12);
@@ -760,6 +769,9 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
   --chart-tip-border: rgba(34, 211, 238, 0.35);
   --chart-tip-title: #e6edf3;
   --chart-tip-body: #c3cfd9;
+  --vp-high: #fbbf24;
+  --vp-low: #22d3ee;
+  --cal-base: #22d3ee;
 }
 
 /* --- Fahrzeugseite-Redesign (Auftrag 28.12.): Status-Liste in

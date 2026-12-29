@@ -38,7 +38,7 @@
     <div class="card mb-4">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                <h2 class="h6 mb-0">Verbrauch pro Fahrt</h2>
+                <h2 class="h6 mb-0"><i class="bi bi-fuel-pump me-2"></i>Verbrauch pro Fahrt</h2>
                 <div class="btn-group btn-group-sm" role="group" aria-label="Zeitraum" id="vp-range">
                     <button type="button" class="btn btn-outline-secondary" data-days="14">14 Tage</button>
                     <button type="button" class="btn btn-outline-secondary active" data-days="30">30 Tage</button>
@@ -66,7 +66,7 @@
        pro Tag + Schnitt nach Wochentag + KPI-Zeile. #}
     <div class="card mb-4">
         <div class="card-body">
-            <h2 class="h6 mb-3">Fahrkalender</h2>
+            <h2 class="h6 mb-3"><i class="bi bi-calendar3 me-2"></i>Fahrkalender</h2>
             <div class="row g-2 mb-3" id="cal-kpi"></div>
             <div class="row g-3">
                 <div class="col-12 col-lg-7">
@@ -81,7 +81,8 @@
                 <div class="col-12 col-lg-5">
                     <div class="card h-100">
                         <div class="card-body">
-                            <div class="h6 mb-2">Schnitt nach Wochentag</div>
+                            <h2 class="h6 mb-1"><i class="bi bi-calendar-week me-2"></i>Wochentagsprofil</h2>
+                            <div class="small text-body-secondary mb-2">Ø km pro Wochentag</div>
                             <div id="cal-weekday"></div>
                         </div>
                     </div>
@@ -98,7 +99,7 @@
     <div class="card mb-4" id="map-card" style="display: none;">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                <h2 class="h6 mb-0">Fahrt-Map</h2>
+                <h2 class="h6 mb-0"><i class="bi bi-map me-2"></i>Fahrt-Map</h2>
                 <select class="form-select form-select-sm w-auto" id="map-trip"
                         aria-label="Fahrt fuer die Karte waehlen"></select>
             </div>
@@ -121,7 +122,7 @@
     {# Fahrt-Liste #}
     <div class="card">
         <div class="card-header">
-            <h2 class="h6 mb-0">Vergangene Fahrten ({{ trips_data.trips | length if trips_data else 0 }})</h2>
+            <h2 class="h6 mb-0"><i class="bi bi-clock-history me-2"></i>Vergangene Fahrten ({{ trips_data.trips | length if trips_data else 0 }})</h2>
         </div>
         <div class="card-body p-0">
             {% if trips_data and trips_data.trips %}

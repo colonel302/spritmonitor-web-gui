@@ -40,7 +40,18 @@
     function hm(iso) {
         var d = new Date(iso);
         if (isNaN(d)) return '—';
-        return ('0' + d.getHours()).slice(-2) + '–' + ('0' + d.getMinutes()).slice(-2) + ' Uhr';
+        // Doppelpunkt, kein Bis-Strich: "16–25 Uhr" las sich wie ein Zeitraum
+        return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' Uhr';
+    }
+
+    // #rrggbb -> rgba() mit Alpha ( fuer die Kalender-Stufen aus einer
+    // einzigen themenfaehigen Basisfarbe)
+    function alpha(hex, a) {
+        var m = /^#?([0-9a-f]{6})$/i.exec((hex || '').trim());
+        if (!m) return hex;
+        var n = parseInt(m[1], 16);
+        return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ','
+            + (n & 255) + ',' + a + ')';
     }
 
     var trips = [];
@@ -117,6 +128,10 @@
             var cut = Date.now() - days * 86400000;
             list = trips.filter(function(t) { return t.date.getTime() >= cut; });
         }
+        // Daten i ist der Index in der GANZEN Liste (Chronologie), nicht im
+        // gefilterten Ausschnitt — sonst zeigt detail() bei aktivem Zeitraum
+        // den falschen Fahrt-Datensatz
+        var off = trips.length - list.length;
         if (!list.length) {
             chartBox.innerHTML = '<p class="text-body-secondary small mb-0">Keine Fahrten im Zeitraum.</p>';
             if (legendBox) legendBox.innerHTML = '';
@@ -133,8 +148,8 @@
         var widths = list.map(function(t) {
             return Math.max(4, (t.km / totalKm) * (innerW - gap * (list.length - 1)));
         });
-        var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
-            'aria-label': 'Verbrauch pro Fahrt als Balken' }, chartBox);
+        var svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H,
+            role: 'img', 'aria-label': 'Verbrauch pro Fahrt als Balken' }, chartBox);
         // y-Raster + Labels
         for (var v = 0; v <= ymax; v += 5) {
             var y = padT + innerH * (1 - v / ymax);
@@ -161,8 +176,10 @@
             var h = innerH * ((t.kwh100 || 0) / ymax);
             var r = svgEl('rect', {
                 x: x, y: padT + innerH - h, width: widths[i], height: Math.max(h, 1),
-                rx: 2, fill: (t.kwh100 || 0) > avg ? '#c2542d' : '#2b7f96',
-                'class': 'vp-bar', 'data-i': i, tabindex: 0, role: 'button',
+                rx: 2, fill: (t.kwh100 || 0) > avg
+                    ? cssVar('--vp-high', '#b45309')
+                    : cssVar('--vp-low', '#0e7490'),
+                'class': 'vp-bar', 'data-i': off + i, tabindex: 0, role: 'button',
                 'aria-label': dmy(t.start) + ': ' + fmt(t.kwh100, 1) + ' kWh/100 km'
             }, svg);
             var ti = svgEl('title', {}, r);
@@ -178,7 +195,24 @@
         al.textContent = 'Schnitt ' + fmt(avg, 1);
         // Klick/Tastatur -> Details
         Array.prototype.forEach.call(svg.querySelectorAll('.vp-bar'), function(b) {
-            function pick() { detail(parseInt(b.getAttribute('data-i'), 10)); }
+            function pick() {
+                var i = parseInt(b.getAttribute('data-i'), 10);
+                if (selected === i) {
+                    // erneut klicken hebt die Auswahl auf (Auftrag 29.12.)
+                    selected = -1;
+                    Array.prototype.forEach.call(chartBox.querySelectorAll('.vp-bar'),
+                        function(o) {
+                            o.setAttribute('stroke', 'none');
+                            o.setAttribute('stroke-width', '0');
+                        });
+                    if (detailBox) detailBox.innerHTML =
+                        '<div class="card-body text-body-secondary small mb-0">'
+                        + 'Kein Balken ausgewählt. Balken klicken für Details, '
+                        + 'erneut klicken hebt die Auswahl auf.</div>';
+                } else {
+                    detail(i);
+                }
+            }
             b.addEventListener('click', pick);
             b.addEventListener('keydown', function(ev) {
                 if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(); }
@@ -186,12 +220,22 @@
         });
         if (legendBox) {
             legendBox.innerHTML =
-                '<span class="vp-swatch" style="background:#c2542d"></span> über dem Schnitt ' +
-                '<span class="vp-swatch" style="background:#2b7f96"></span> unter dem Schnitt' +
+                '<span class="vp-swatch" style="background:'
+                    + cssVar('--vp-high', '#b45309') + '"></span> über dem Schnitt ' +
+                '<span class="vp-swatch" style="background:'
+                    + cssVar('--vp-low', '#0e7490') + '"></span> unter dem Schnitt' +
                 '<span class="ms-3">' + list.length + ' Fahrten, ' + thousand(totalKm) + ' km, ' +
                 thousand(totalKwh) + ' kWh</span>';
         }
-        detail(Math.min(selected, list.length - 1));
+        if (selected >= off && selected < off + list.length) {
+            detail(selected);
+        } else {
+            // Auswahl liegt ausserhalb des Zeitraums (oder wurde aufgehoben)
+            selected = -1;
+            if (detailBox) detailBox.innerHTML =
+                '<div class="card-body text-body-secondary small mb-0">'
+                + 'Balken klicken für Details.</div>';
+        }
     }
 
     if (rangeBox) {
@@ -231,14 +275,20 @@
         var lp = longestKey.split('-');
         var longestDate = WDAY[new Date(+lp[0], +lp[1], +lp[2]).getDay()] + ' ' +
             ('0' + lp[2]).slice(-2) + '.' + ('0' + lp[1]).slice(-2) + '.';
+        // KPI-Zeile mit Symbolen (Auftrag 29.12.: "gerne mit Symbolen
+        // arbeiten")
         calKpi.innerHTML =
-            '<div class="col-6 col-md-3"><div class="text-body-secondary small">' + thousand(totalKmAll) + ' km</div>' +
+            '<div class="col-6 col-md-3"><div class="text-body-secondary small">' +
+            '<i class="bi bi-road me-1"></i>' + thousand(totalKmAll) + ' km</div>' +
             '<div class="small text-body-secondary">seit ' + dmy(trips[0].start) + '</div></div>' +
-            '<div class="col-6 col-md-3"><div class="text-body-secondary small">' + fmt(totalKmAll / spanDays, 0) + ' km</div>' +
+            '<div class="col-6 col-md-3"><div class="text-body-secondary small">' +
+            '<i class="bi bi-calendar-day me-1"></i>' + fmt(totalKmAll / spanDays, 0) + ' km</div>' +
             '<div class="small text-body-secondary">im Schnitt pro Kalendertag</div></div>' +
-            '<div class="col-6 col-md-3"><div class="text-body-secondary small">≈ ' + thousand(totalKmAll / spanDays * 365) + ' km</div>' +
+            '<div class="col-6 col-md-3"><div class="text-body-secondary small">' +
+            '<i class="bi bi-graph-up-arrow me-1"></i>≈ ' + thousand(totalKmAll / spanDays * 365) + ' km</div>' +
             '<div class="small text-body-secondary">hochgerechnet auf ein Jahr</div></div>' +
-            '<div class="col-6 col-md-3"><div class="text-body-secondary small">' + fmt(longest, 0) + ' km</div>' +
+            '<div class="col-6 col-md-3"><div class="text-body-secondary small">' +
+            '<i class="bi bi-trophy me-1"></i>' + fmt(longest, 0) + ' km</div>' +
             '<div class="small text-body-secondary">längster Tag, ' + longestDate + '</div></div>';
     }
 
@@ -251,9 +301,16 @@
     var padLc = 30, padTc = 22;
     var Wc = padLc + weeks * (cell + gapc);
     var Hc = padTc + 7 * (cell + gapc) + 24;
-    var svgc = svgEl('svg', { viewBox: '0 0 ' + Wc + ' ' + Hc, role: 'img',
-        'aria-label': 'Kilometer pro Tag als Kalender-Heatmap' }, calBox);
-    var TIERS = ['#182430', '#155e75', '#0e7490', '#22d3ee', '#fdba74'];
+    // width/height-Attribute = natuerliche Groesse: ohne die skalierte das
+    // viewBox-only-SVG per CSS width:100%+height:auto nach Aspect-Ratio und
+    // wurde bei wenigen Wochen RIESIG (Auftrag 29.12.)
+    var svgc = svgEl('svg', { width: Wc, height: Hc, viewBox: '0 0 ' + Wc + ' ' + Hc,
+        role: 'img', 'aria-label': 'Kilometer pro Tag als Kalender-Heatmap' }, calBox);
+    // Stufen aus EINER themenfaehigen Basisfarbe (--cal-base) mit
+    // Alpha-Rampe statt referenz-starrer Hexliste (Auftrag 29.12.)
+    var TIERS = [0.14, 0.32, 0.52, 0.76, 1].map(function(a) {
+        return alpha(cssVar('--cal-base', '#22d3ee'), a);
+    });
     function tier(km) {
         if (km <= 0) return 0;
         if (km <= 75) return 1;
@@ -313,7 +370,7 @@
     }
     var calLegend = document.getElementById('cal-legend');
     if (calLegend) {
-        calLegend.innerHTML = '<span class="vp-swatch" style="background:#182430"></span>wenig' +
+        calLegend.innerHTML = '<span class="vp-swatch" style="background:' + TIERS[0] + '"></span>wenig' +
             TIERS.slice(1).map(function(c) {
                 return '<span class="vp-swatch" style="background:' + c + '"></span>';
             }).join('') + 'viel' +
