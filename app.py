@@ -105,9 +105,13 @@ def security_headers(resp):
         "https://tile.openstreetmap.org https://*.google.com "
         # Maps-JS-Kacheln laufen auch ueber ggpht/googleusercontent
         "https://*.gstatic.com https://*.ggpht.com "
-        "https://*.googleusercontent.com; "
-        # Maps-JS zieht Google-Fonts-Stylesheets von fonts.googleapis.com
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        # Maps-Kacheln kommen teils von maps.googleapis.com/maps/vt2pb...
+        # (*.google.com deckt googleapis.com NICHT ab)
+        "https://*.googleusercontent.com https://*.googleapis.com; "
+        # Bewusst OHNE fonts.googleapis.com: Google-Fonts-Stylesheets
+        # uebertragen die Besucher-IP an Google (DSGVO, LG- Rechtsprechung);
+        # Maps-Labels fallen auf Systemschriften zurueck.
+        "style-src 'self' 'unsafe-inline'; "
         # Maps JavaScript API (Auftrag 29.12., Google-Route mit eigenem Key):
         "script-src 'self' https://maps.googleapis.com https://*.gstatic.com; "
         "font-src 'self' data: https://*.gstatic.com; "
