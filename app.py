@@ -102,7 +102,10 @@ def security_headers(resp):
     resp.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
         "img-src 'self' data: https://www.spritmonitor.de "
-        "https://tile.openstreetmap.org https://*.google.com https://*.gstatic.com; "
+        "https://tile.openstreetmap.org https://*.google.com "
+        # Maps-JS-Kacheln laufen auch ueber ggpht/googleusercontent
+        "https://*.gstatic.com https://*.ggpht.com "
+        "https://*.googleusercontent.com; "
         "style-src 'self' 'unsafe-inline'; "
         # Maps JavaScript API (Auftrag 29.12., Google-Route mit eigenem Key):
         "script-src 'self' https://maps.googleapis.com https://*.gstatic.com; "
