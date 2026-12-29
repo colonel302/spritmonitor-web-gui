@@ -1,4 +1,4 @@
-# Spritmonitor Connector Web-GUI
+# TachoStat
 
 Web-Interface zur Verwaltung der erkannten Ladesessions: Gesamtbetrag nachtragen, Sessions löschen, historischen Sync starten.
 

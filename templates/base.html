@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Spritmonitor Web-GUI — {% block title %}Übersicht{% endblock %}</title>
+    <title>TachoStat — {% block title %}Übersicht{% endblock %}</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
     {# Self-hosted (Version A): kein CDN mehr #}
@@ -17,7 +17,7 @@
         <div class="container">
             <span class="navbar-brand mb-0 h1">
                 <i class="bi bi-lightning-charge-fill brand-bolt"></i>
-                Spritmonitor Web-GUI
+                TachoStat
             </span>
             {# Hauptnavigation (Auftrag 24.12.: Sessions separat, Menü oben; 28.12.: Fahrzeug/Trips/Laden) #}
             <ul class="navbar-nav flex-row gap-1 ms-md-3 me-md-auto">
@@ -80,7 +80,7 @@
         {% block content %}{% endblock %}
 
         <footer class="text-center mt-5">
-            Spritmonitor Web-GUI v{{ version }}
+            TachoStat v{{ version }}
             {# Copyright + Quellen-Link (Nennungspflicht der Lizenz, Auftrag 25.12.) #}
             <div class="small mt-1">
                 <a href="https://github.com/colonel302/spritmonitor-web-gui"

@@ -1,4 +1,4 @@
-# Changelog — Spritmonitor Web-GUI
+# Changelog — TachoStat
 
 Der Changelog beschreibt immer nur die **aktuellste** Version.
 Die Pre-Release-Historie (26.12.x-alpha) ist archiviert und wird im Repo

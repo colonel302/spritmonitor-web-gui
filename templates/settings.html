@@ -82,14 +82,16 @@
                 <h1 class="h5 mb-3"><i class="bi bi-map me-1"></i>Fahrt-Karte</h1>
                 <p class="small text-body-secondary">
                     Karten-Quelle der Fahrt-Karte auf /trips: OpenStreetMap
-                    (Standard) oder Google Maps ueber die Maps JavaScript API —
-                    die rechtlich saubere Route mit eigenem API-Key (die rohen
-                    Google-Kacheln ohne Key waren eine ToS-Grauzone und wurden
-                    entfernt). Key in der Google Cloud Console erstellen:
-                    Projekt anlegen, „Maps JavaScript API“ aktivieren,
-                    Credentials -> API Key. Billing-Konto ist noetig, private
-                    Nutzung faellt ueblicherweise ins monatliche Freikontingent.
-                    Ohne Key laeuft OpenStreetMap.
+                    (Standard) oder Google Maps ueber die Maps JavaScript API
+                    (die rohen Google-Kacheln ohne Key waren eine ToS-Grauzone
+                    und wurden entfernt). Zwei Key-Wege: <b>Demo-Key</b> — ohne
+                    Billing und ohne Cloud-Projekt, 100 Calls pro Tag und API;
+                    fuer Prototyping/privaten Gebrauch gedacht, kein
+                    Kostenrisiko bei Missbrauch (brennt nur das eigene
+                    Tageskontingent). Oder ein echter Key aus der Cloud
+                    Console (Billing noetig, monatliches Freikontingent, per
+                    HTTP-Referrer einschraenken). Ohne Key laeuft
+                    OpenStreetMap.
                 </p>
                 <form method="post" action="{{ url_for('settings_map') }}">
                     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
