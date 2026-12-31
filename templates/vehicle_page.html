@@ -37,7 +37,14 @@
         'best_kwh100': 'Verbrauch beste', 'worst_kwh100': 'Verbrauch schlechteste',
         'eco_index': 'Öko-Index', 'cost_per_km': 'Kosten pro km',
         'cost_per_100km': 'Kosten pro 100 km', 'trend': 'Trend',
-        'next_service_km': 'Service (km)', 'next_service_date': 'Service (Datum)'
+        'next_service_km': 'Service (km)', 'next_service_date': 'Service (Datum)',
+        'theft_alarm_active': 'Diebstahlwarnung',
+        'exterior_monitoring_status': 'Exterior-Monitoring',
+        'interior_monitoring_status': 'Interior-Monitoring',
+        'sunroof_blind_status_front': 'Sonnendach-Blende vorn',
+        'sunroof_blind_status_rear': 'Sonnendach-Blende hinten',
+        'window_blind_status_rear': 'Heckfenster-Blende',
+        'battery_preconditioning_request': 'Vorklimatisierung'
     } %}
     {# value_de: deutsche Anzeige-Werte; ignition folgt dem mbapi2020-README
        (0 = Zündungsschloss, 1 = aus, 2 = accessory, 4 = an, 5 = start),
@@ -60,6 +67,16 @@
                           'vehicle_not_plugged': 'nicht angeschlossen',
                           'vehicle_plugged': 'angeschlossen',
                           'state_not_clear': 'Status unklar'},
+        'theft_alarm_active': {'on': 'aktiv', 'off': 'inaktiv'},
+        'exterior_monitoring_status': {'idle': 'bereit'},
+        'interior_monitoring_status': {'idle': 'bereit'},
+        'sunroof_blind_status_front': {'completely_closed': 'geschlossen',
+                                       'completely_open': 'offen'},
+        'sunroof_blind_status_rear': {'completely_closed': 'geschlossen',
+                                      'completely_open': 'offen'},
+        'window_blind_status_rear': {'completely_closed': 'geschlossen',
+                                     'completely_open': 'offen'},
+        'battery_preconditioning_request': {'battery_level_low': 'SoC zu niedrig'},
         'park_brake': {'on': 'angezogen', 'off': 'gelöst'},
         'ignition': {'on': 'ein', 'off': 'aus',
                      '0': 'Zündungsschloss', '1': 'aus', '2': 'accessory',
@@ -84,13 +101,19 @@
         'deck_lid': 'off', 'charge_flap': 'closed', 'inlet_lock': 'locked',
         'park_brake': 'on', 'inlet_coupler': 'connected',
         'window_front_left': 'closed', 'window_front_right': 'closed',
-        'window_rear_left': 'closed', 'window_rear_right': 'closed'
+        'window_rear_left': 'closed', 'window_rear_right': 'closed',
+        'sunroof_blind_status_front': 'completely_closed',
+        'sunroof_blind_status_rear': 'completely_closed',
+        'window_blind_status_rear': 'completely_closed',
+        'exterior_monitoring_status': 'idle',
+        'interior_monitoring_status': 'idle'
     } %}
     {% macro tone(key, state) -%}
         {%- if tone_good.get(key) and state == tone_good[key] -%}ok
         {%- elif key == 'charging_active' and state == 'on' -%}info
         {%- elif key == 'tire_warning' and state == 'on' -%}warn
         {%- elif key == 'wash_water' and state == 'on' -%}warn
+        {%- elif key == 'theft_alarm_active' and state == 'on' -%}bad
         {%- else -%}mute{%- endif -%}
     {%- endmacro %}
     {# Ampel-Leiter (Auftrag 29.12.): soc/reichweite nach Schwellenwert,
@@ -137,8 +160,8 @@
         'range', 'range_max_soc', 'target_soc', 'charging_active',
         'charging_status', 'charging_power', 'charging_power_limit',
         'inlet_coupler', 'inlet_lock',
-        'lock', 'theft_armed', 'windows_closed', 'tracker', 'ignition',
-        'park_brake'
+        'lock', 'theft_armed', 'theft_alarm_active', 'windows_closed',
+        'tracker', 'ignition', 'park_brake'
     ] %}
     {% for k in st %}
         {% if k.startswith('tire_') or k in ('deck_lid', 'charge_flap') %}
@@ -457,7 +480,8 @@
                           'charging_power', 'charging_power_limit',
                           'inlet_coupler', 'inlet_lock']),
                         ('bi-shield-lock', 'Sicherheit & Zugang',
-                         ['lock', 'theft_armed', 'windows_closed', 'tracker', 'ignition', 'park_brake'])
+                         ['lock', 'theft_armed', 'theft_alarm_active',
+                          'windows_closed', 'tracker', 'ignition', 'park_brake'])
                     ] %}
                     {% for icon, title, keys in groups %}
                         {% set present = keys | select('in', st) | list %}

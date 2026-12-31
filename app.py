@@ -310,6 +310,8 @@ MOCK_VEHICLE_STATUS = {
         "charging_active": {"state": "off", "unit": None, "last_changed": "2026-12-28T10:00:00+01:00"},
         "charge_flap": {"state": "closed", "unit": None, "last_changed": "2026-12-28T10:00:00+01:00"},
         "inlet_coupler": {"state": "connected", "unit": None, "last_changed": "2026-12-28T10:00:00+01:00"},
+        "theft_alarm_active": {"state": "off", "unit": None, "last_changed": "2026-12-28T10:00:00+01:00"},
+        "sunroof_blind_status_front": {"state": "completely_closed", "unit": None, "last_changed": "2026-12-28T10:00:00+01:00"},
         "inlet_lock": {"state": "locked", "unit": None, "last_changed": "2026-12-28T10:00:00+01:00"},
         "target_soc": {"state": "80", "unit": "%", "last_changed": "2026-12-27T20:00:00+01:00"},
         "lock": {"state": "locked", "unit": None, "last_changed": "2026-12-28T08:00:00+01:00"},
