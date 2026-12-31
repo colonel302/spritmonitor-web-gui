@@ -68,15 +68,16 @@
                           'vehicle_plugged': 'angeschlossen',
                           'state_not_clear': 'Status unklar'},
         'theft_alarm_active': {'on': 'aktiv', 'off': 'inaktiv'},
-        'exterior_monitoring_status': {'idle': 'bereit'},
-        'interior_monitoring_status': {'idle': 'bereit'},
+        'exterior_monitoring_status': {'idle': 'bereit', 'completed': 'abgeschlossen'},
+        'interior_monitoring_status': {'idle': 'bereit', 'completed': 'abgeschlossen'},
         'sunroof_blind_status_front': {'completely_closed': 'geschlossen',
                                        'completely_open': 'offen'},
         'sunroof_blind_status_rear': {'completely_closed': 'geschlossen',
                                       'completely_open': 'offen'},
         'window_blind_status_rear': {'completely_closed': 'geschlossen',
                                      'completely_open': 'offen'},
-        'battery_preconditioning_request': {'battery_level_low': 'SoC zu niedrig'},
+        'battery_preconditioning_request': {'battery_level_low': 'SoC zu niedrig',
+                                            'ok': 'in Ordnung'},
         'park_brake': {'on': 'angezogen', 'off': 'gelöst'},
         'ignition': {'on': 'ein', 'off': 'aus',
                      '0': 'Zündungsschloss', '1': 'aus', '2': 'accessory',
@@ -106,13 +107,16 @@
         'sunroof_blind_status_rear': 'completely_closed',
         'window_blind_status_rear': 'completely_closed',
         'exterior_monitoring_status': 'idle',
-        'interior_monitoring_status': 'idle'
+        'interior_monitoring_status': 'idle',
+        'battery_preconditioning_request': 'ok'
     } %}
     {% macro tone(key, state) -%}
         {%- if tone_good.get(key) and state == tone_good[key] -%}ok
         {%- elif key == 'charging_active' and state == 'on' -%}info
         {%- elif key == 'tire_warning' and state == 'on' -%}warn
         {%- elif key == 'wash_water' and state == 'on' -%}warn
+        {%- elif key in ('exterior_monitoring_status', 'interior_monitoring_status')
+                  and state in ('idle', 'completed') -%}ok
         {%- elif key == 'theft_alarm_active' and state == 'on' -%}bad
         {%- else -%}mute{%- endif -%}
     {%- endmacro %}
